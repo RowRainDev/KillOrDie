@@ -35,7 +35,10 @@ local FISEK_SILAHTA, FISEK_MAHZEN, FISEK_DEPO = 4, 6, 4   -- Evdeki butun fisekl
 local SISE_BOY = 0.175            -- Sisenin tutma yerinin tabandan yuksekligi
 local SISE_POLIS = 2              -- Polis gelince eline gecen molotof
 local FISEK_POLIS = 10           -- Polis gelince eline gecen
-local NEFES = 0.2                -- Adamin nefesi yanindayken ne kadar duyulur
+-- Adamin nefesi: ne yaptigina gore ne kadar yuksek, ne kadar hizli. Kac metreden duyulur
+local NEFES = { devriye = { 0.055, 0.9 }, supheli = { 0.03, 0.85 }, ariyor = { 0.07, 1.0 }, kovaliyor = { 0.12, 1.15 } }
+local NEFES_MENZIL = 5
+local KALP = 0.7                 -- Kendi kalbimizin en yuksek hali
 local GORUS, DUYMA, SABIR = 0.6, 0.6, 0.5   -- Adamin gozu, kulagi, ne kadar kovaladigi. 1 = cok zor, 0.3 = cok kolay
 
 local kurbanlar = {}
@@ -52,8 +55,15 @@ local kalp = nil
 
 -- Yardimcilar ---------------------------------------------------------------
 
+local function kalp_ayarla(seviye)   -- 0 ile 1 arasi: korktukca hem yukselir hem hizlanir
+    if not kalp then return end
+    ses_seviye(kalp, KALP * (0.3 + 0.7 * seviye))
+    ses_hiz(kalp, 1.05 + 0.5 * seviye)
+end
+
 local function kalp_baslat(seviye)
-    if not kalp then kalp = ses_dongu("kalp.wav", seviye) end
+    if not kalp then kalp = ses_dongu("kalp.wav", 0) end
+    kalp_ayarla(seviye)
 end
 
 local function kalp_durdur(sure)
@@ -321,9 +331,16 @@ local function isiklari_tasi(x, y, z, dx, dz)
     isik_koy("Gosterge", x + dx * 0.54 + dz * 0.37, y + 1.0, z + dz * 0.54 - dx * 0.37)
 end
 
+-- Gerilim muzigi: audio klasorundeki gerilim.mp3 (ogg, flac, wav da olur). Dosya yoksa sessiz gecer.
+local gerilim = nil
+local function gerilim_kis(sure)
+    if gerilim then ses_kapat(gerilim, sure) gerilim = nil end
+end
+
 local function gelis()
     karart(1)
     kontrol(false)
+    gerilim = muzik("gerilim", 0.45, 5)
     kilitle("Dis kapisi", nil, "Kilitli.")
     araba_kur("araba", ARABA, 0)
     kamera_bagla("araba", SURUCU[1], SURUCU[2], SURUCU[3], 0, 100, 32)
@@ -637,7 +654,7 @@ local function balta_sesleri()
         local yeni = dograyor(adam)
         if yeni > vurus then
             vurus = yeni
-            local guc = kapi_kapali and 0.55 or 1.0
+            local guc = kapi_kapali and 1.9 or 1.0   -- Kapi sesin cogunu yutar
             ses_yer("darbe.wav", MASA[1], MASA[2], MASA[3], guc, 0.62 + math.random() * 0.08)
             ses_yer("GoreSplat.wav", MASA[1], MASA[2], MASA[3], guc * 0.8, 0.75 + math.random() * 0.15)
             if not kapi_kapali then salla(0.05, 0.15) end
@@ -655,7 +672,7 @@ local function baskin()
     isik("Koridor lamba 2", 1.3)
     isik("Koridor lamba 1", 1.2)
     local surtunme = ses_dongu("surukleme.wav", 1.0)
-    ses_takip(surtunme, adam, 1.0)
+    ses_takip(surtunme, adam, 1.0, 16, 0.2)
     yaklasma(adam, 3.1, 6.5)             -- Ona yetisemeyiz: yaklastikca adimlar agirlasir
     surukle(adam, ceset, { 30.5, 31.4, 32.6,  29.4, 31.4, 32.05,  28.1, 31.4, 31.8,  26.6, 31.4, 31.8,
         25.2, 31.4, 32.15,  23.2, 31.4, 32.1,  21.3, 31.4, 31.85,  20.35, 31.4, 32.2,  20.25, 31.4, 33.2,
@@ -1159,7 +1176,8 @@ local function et_odasi()
     makineyi_ayarla(true)
     yerlestir()
     if sahne_izlendi then gorev("F  -  gec") end
-    local kalp_sesi = ses_dongu("kalp.wav", 0.9)
+    local kalp_sesi = ses_dongu("kalp.wav", KALP * 0.85)
+    ses_hiz(kalp_sesi, 1.35)
 
     -- 1. Makine bir bacagi cekiyor
     local cekiyor, son_isirik, basi = true, 0, zaman() + 2.6
@@ -1360,7 +1378,7 @@ end
 
 local function avciyi_izle()
     local nefes = ses_dongu("nefes.wav", 0)
-    ses_takip(nefes, adam, NEFES)
+    ses_takip(nefes, adam, 0, NEFES_MENZIL)
     local kovalama, once, ilk = nil, "devriye", true
     salin()
     while npc_yasiyor(adam) and not gidiyor do
@@ -1382,8 +1400,10 @@ local function avciyi_izle()
         local _, adam_y = npc_konum(adam)
         local _, benim_y = oyuncu()
         local ayni_kat = adam_y and math.abs(adam_y - benim_y) < 1.6
-        ses_takip(nefes, adam, ayni_kat and uzaklik and uzaklik < 7 and NEFES or 0)
-        if ayni_kat and uzaklik and uzaklik < 5 and not kovalama then kalp_baslat(0.5) elseif not ayni_kat or not uzaklik or uzaklik > 6.5 or kovalama then kalp_durdur(2) end
+        local soluk = NEFES[durum] or NEFES.devriye
+        ses_takip(nefes, adam, soluk[1], NEFES_MENZIL)
+        ses_hiz(nefes, soluk[2])
+        if ayni_kat and uzaklik and uzaklik < 5 and not kovalama then kalp_baslat(math.max(0, math.min(1, (5 - uzaklik) / 3.5))) elseif not ayni_kat or not uzaklik or uzaklik > 6.5 or kovalama then kalp_durdur(2) end
         if yakaladi(adam) then
             if kovalama then ses_kapat(kovalama, 1.5) kovalama = nil end
             kalp_durdur(1)

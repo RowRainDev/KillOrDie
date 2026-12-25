@@ -1,0 +1,2 @@
+audio/kalp.wav: "Normal Heart Sound - normal speed", oyunun sahibi indirdi, 8 atisa kirpildi.
+Kaynagi ve lisansi bilinmiyor, oyun yayinlanmadan once bakilmali.
