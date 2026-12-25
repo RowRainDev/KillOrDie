@@ -1,0 +1,9 @@
+Fire and Molotov cocktail
+
+Flames and smoke are based on the free flipbook image sequences by Unity Labs Paris (Unity Technologies),
+released under CC0: https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks
+
+Sounds are based on recordings from BigSoundBank (https://bigsoundbank.com), CC0, by Joseph Sardin:
+0049, 0771, 1340, 1341, 1342, 1591, 1696, 1698, 1797, 3322
+
+The bottle, the soot and the burnt skin were made for this game.

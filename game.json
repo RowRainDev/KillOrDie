@@ -1,0 +1,21 @@
+{
+    "name": "Korku Oyunu",
+    "startMap": "Ev",
+    "script": "scripts/bolum1.lua",
+    "startingWeapons": ["Remington870", "Knife"],
+    "startingAmmo": 0,
+    "gore": {
+        "level": "full",
+        "blood": 1.0,
+        "limbStrength": 1.0,
+        "cuttingWeapons": ["Knife"]
+    },
+    "text": {
+        "color": [1, 1, 1],
+        "fonts": {
+            "RobotoCondensed": { "font": "Daktilo", "size": 0.78 },
+            "BebasNeue": { "font": "DaktiloBaslik", "size": 0.5 },
+            "AmmoFont": { "font": "DaktiloBaslik", "size": 0.6 }
+        }
+    }
+}
