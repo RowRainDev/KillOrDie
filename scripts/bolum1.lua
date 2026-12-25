@@ -331,7 +331,7 @@ local function isiklari_tasi(x, y, z, dx, dz)
     isik_koy("Gosterge", x + dx * 0.54 + dz * 0.37, y + 1.0, z + dz * 0.54 - dx * 0.37)
 end
 
--- Gerilim muzigi: audio klasorundeki gerilim.mp3 (ogg, flac, wav da olur). Dosya yoksa sessiz gecer.
+-- Gerilim muzigi. audio klasorune gerilim.mp3 (ogg, flac, wav) konursa giriste o calar, yoksa muzik_giris.
 local gerilim = nil
 local function gerilim_kis(sure)
     if gerilim then ses_kapat(gerilim, sure) gerilim = nil end
@@ -340,7 +340,7 @@ end
 local function gelis()
     karart(1)
     kontrol(false)
-    gerilim = muzik("gerilim", 0.45, 5)
+    gerilim = muzik("gerilim", 0.45, 5) or muzik("muzik_giris", 0.65, 4)
     kilitle("Dis kapisi", nil, "Kilitli.")
     araba_kur("araba", ARABA, 0)
     kamera_bagla("araba", SURUCU[1], SURUCU[2], SURUCU[3], 0, 100, 32)
@@ -618,6 +618,7 @@ local function giris()
     while not alanda(31.6, 35.4, 38.6, 37.1, ZEMIN) do bekle(0.1) end
     kapi_ac("Dis kapisi", false)
     kilitle("Dis kapisi", nil, DIS_KAPI)
+    gerilim_kis(3)                       -- Kapi kapanir, muzik susar: ev fazla sessiz
     isik("Far", 0)
     gorev("Eve bak")
     bekle(1.2)
@@ -680,7 +681,8 @@ local function baskin()
     paralel(function() titret("Koridor lamba 3", 1.1, 0.8) end)
     isik("Yuz isigi", 0.55)
     bekle(0.9)
-    ses("korku.wav", 0.35, 0.75)
+    ses("korku.wav", 0.4, 0.9)
+    gerilim = muzik("muzik_sahne", 1.0, 4)
     gorev("Sessizce izle")
 
     -- Koridorun en sonundaki kapiya kadar goturur
@@ -740,7 +742,6 @@ local function baskin()
 
     -- Iceriyi izleriz. Fark etmez, isine dalmis
     if geldi then
-        ses("korku.wav", 0.45, 0.6)
         kalp_baslat(0.7)
         local izledi, ilk, son = 0, dograyor(adam), zaman()
         bak(MASA[1] + 0.25, 32.5, 35.3, 1.6)
@@ -766,18 +767,20 @@ local function baskin()
             if durdu then break end
             bekle()
         end
+        gerilim_kis(0.4)                 -- Balta durur, her sey susar
         kalp_baslat(1)
         ax, ay, az = npc_konum(adam)
         bekle(0.45)
         bak(ax, ay + 1.55, az, 4)
         bekle(0.5)
-        ses("gordu.wav", 1.0, 0.8)
+        ses("gordu.wav", 1.0)
         bekle(0.35)
         bak()
         bekle(0.75)
     end
 
     -- Isik gider, geldiginde kapidadir. Korkunc hizli
+    gerilim_kis(0.4)
     yaklasma()
     isik("Banyo", 0)
     isik("Yuz isigi", 0)
@@ -790,8 +793,8 @@ local function baskin()
     ses_yer("darbe.wav", 20.2, 32.4, 33.2, 1.0, 0.7)
     npc_koy(adam, 20.7, 31.4, 33.95, 20)
     avla(adam, KOVALAMA)
-    ses("korku.wav", 1.0, 1.2)
-    local takip = ses_dongu("kovala.wav", 0.9)
+    ses("vurgu.wav", 1.0)
+    local takip = muzik("kovala", 0.75)
     isik("Yuz isigi", 0.8)
     paralel(function() titret("Koridor lamba 1", 0.5, 1.3) end)
     paralel(function() titret("Koridor lamba 2", 0.8, 1.2) end)
@@ -815,7 +818,7 @@ local function baskin()
     end
     gorev()
     ses_kapat(takip, 0.4)
-    ses("korku.wav", 0.7, 1.3)
+    ses("vurgu.wav", 0.9, 0.85)
     iple_bog()
     silahlari_al()
     bekle(0.8)
@@ -1074,7 +1077,7 @@ local function ogutucu_odasi()
     paralel(function()
         while yakalaniyor or not alanda(18.1, 27.4, 23.8, 36.6, CATI) do bekle(0.2) end
         oda_goruldu = true
-        ses("korku.wav", 0.6, 0.75)
+        ses("korku.wav", 0.6, 0.9)
         yazi("Ceset ogutucu... Yaninda da bir tarti.", 4)
         bekle(4.5)
         yazi("Tartinin kablosu ana kapinin kilidine gidiyor. 150 kilo.", 4.5)
@@ -1211,7 +1214,7 @@ local function et_odasi()
     -- 2. Kendine bakar
     don(2, -47, 1.3, adam_makinede)
     if not gec then
-        ses("korku.wav", 1.0, 0.85)
+        ses("vurgu.wav", 1.0, 0.8)
         salla(0.25, 0.6)
     end
     don(2, -47, 0.8, adam_makinede)
@@ -1327,7 +1330,7 @@ local function yakalandi(yandi)
     yakalaniyor = true
     local bicak, pompali, sise = silah_var("Knife"), silah_var("Remington870"), sise_sayisi()
     kontrol(false)
-    ses("korku.wav", 0.8, 1.15)
+    ses("vurgu.wav", 0.9, 0.9)
     if yandi then
         boguluyor = true
         silahlari_al()
@@ -1376,6 +1379,16 @@ local function yakalandi(yandi)
     end
 end
 
+local GORDU = { "gordu.wav", "gordu2.wav", "gordu3.wav" }
+local gordu_sira, gordu_an = 0, -100
+local function gordu_sesi()              -- Her seferinde baska; hemen ardindan yine gorurse calmaz
+    if zaman() - gordu_an > 12 then
+        gordu_sira = gordu_sira % #GORDU + 1
+        ses(GORDU[gordu_sira], 0.85)
+    end
+    gordu_an = zaman()
+end
+
 local function avciyi_izle()
     local nefes = ses_dongu("nefes.wav", 0)
     ses_takip(nefes, adam, 0, NEFES_MENZIL)
@@ -1384,8 +1397,8 @@ local function avciyi_izle()
     while npc_yasiyor(adam) and not gidiyor do
         local durum, _, uzaklik = avci_durum(adam)
         if durum == "kovaliyor" and once ~= "kovaliyor" then
-            ses("gordu.wav", 0.7)
-            kovalama = ses_dongu("kovala.wav", 0.4)
+            gordu_sesi()
+            kovalama = muzik("kovala", 0.45)
             if ilk and not silah_var("Remington870") then yazi("Kos! Ya da kafasina bir sey firlat! (G)", 3.5) end
             ilk = false
         elseif durum ~= "kovaliyor" and kovalama then
@@ -1454,7 +1467,7 @@ local function av()
     paralel(function()
         while not silah_var("Remington870") do bekle(0.3) end
         avci_dayanma(adam, DAYANMA, SERTLIK)
-        ses("korku.wav", 0.5, 0.8)
+        ses("korku.wav", 0.5)
         yazi("Pompali. Ama fisek az, o da kolay olmez. (Q: silah degistir)", 5)
     end)
     while kilitli("Kirmizi oda kapisi") do bekle(0.2) end
