@@ -379,9 +379,10 @@ local function gelis()
     ses("el_freni.wav", 0.7)
     bekle(1.4)
     ses_kapat(motor, 0.35)
-    bekle(0.5)
+    bekle(0.15)
+    isik("Far", 0)                       -- Kontak kapandi: farlar da soner
     isik("Gosterge", 0)
-    bekle(1.0)
+    bekle(1.35)
     gorev("E  -  Arabadan in")
     while not basildi("E") do bekle() end
     gorev()
@@ -1521,32 +1522,37 @@ local function arabaya_bin()
     local x, y, z, _, _, dx, dz = yolda(ARABA_YERI)
     nokta("araba", "Arabaya bin", x + dz * 1.0 + dx * 0.1, y + 0.8, z - dx * 1.0 + dz * 0.1, 40)
     gorev("Arabaya bin")
-    araba_isiklari()   -- Karanlikta farlarindan bulunur
+    araba_isiklari()
     isiklari_tasi(x, y, z, dx, dz)
-    isik("Far", 0.8)
-    isik("Gosterge", 1)
+    isik("Far", 0)     -- Park halinde sonuk, motor calisinca yanar
+    isik("Gosterge", 0)
     while not kullanildi("araba") do bekle() end
     nokta_sil("araba")
     gorev()
 end
 
--- final: arabaya binince calan muzik susar, motor calisip goruntu gelince final girer. Buyuk vurusu bitis yazisiyla ayni anda
+-- final: calan muzik hic susmaz. Kapidan sonra tizleri kisilir, final alttan gelir, olcu basinda motorla birlikte patlar.
+-- Finalin buyuk vurusu bitis yazisiyla ayni anda
 local baskin_muzigi
-local FINAL_VURUS = 10.25          -- muzik_baskin_son icinde buyuk vurusun saniyesi
+local FINAL_VURUS = 10.08          -- Patlamadan buyuk vurusa kac saniye
 
 local function gidis(baslangic_yeri, sozler, final)
     gidiyor = true
     kontrol(false)
     ses("araba_kapi.wav", 0.9)
-    if final and baskin_muzigi then ses_kapat(baskin_muzigi, 0.5) end
+    local bindi, karanlik = zaman(), 3.1
+    if final then
+        local _, sure = muzik_gecis(baskin_muzigi or 0, "muzik_baskin_son", 1.0, 2.5)
+        karanlik = sure or karanlik
+    end
     karart(1, 0.35)
     if adam and npc_yasiyor(adam) then npc_sil(adam) end -- Polis noktasindan baslayinca katil hic yok
     bekle(0.9)
     silahlari_al()
     ses("araba_kapi_kapat.wav", 0.8)
-    bekle(0.7)
+    while zaman() - bindi < karanlik - 1.5 do bekle() end
     ses("araba_calis.wav", 0.8)
-    bekle(1.5)
+    while zaman() - bindi < karanlik do bekle() end
 
     araba_isiklari()
     araba_kur("araba", ARABA, baslangic_yeri)
@@ -1556,8 +1562,7 @@ local function gidis(baslangic_yeri, sozler, final)
     isik("Far", 1)
     isik("Gosterge", 1)
     local yol_sesi, motor = ses_dongu("araba_ici.wav", 0), ses_dongu("araba_rolanti.wav", 0.3)
-    karart(0, 1.6)
-    if final then muzik("muzik_baskin_son", 1.0, 0) end
+    karart(0, final and 0.5 or 1.6)
     paralel(function()
         bekle(1.8)
         for _, soz in ipairs(sozler) do
