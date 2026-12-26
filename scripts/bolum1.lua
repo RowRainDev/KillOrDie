@@ -1817,12 +1817,43 @@ DUZENEK = {                                 -- x, z, yon, carkin ve lambalarin t
 carkin_acisi = { ben = 0, o = 0 }
 masa_hal = ""                               -- "sira": kart mi dursun mu, "karar": oyun bitti, kazanan secer
 
+SILAH_Y = 0.155                             -- Silahin yatagi, duzenegin tabanindan
+KOL_YERI = { KUMAR[1] - 0.335, KUMAR[2] + KUMAR[4], KUMAR[3] + 0.285 }   -- Oyuncunun saginda
+KOL_O = { KUMAR[1] + 0.335, KUMAR[2] + KUMAR[4], KUMAR[3] - 0.285 }      -- Karsidakinin saginda
+
+function kolu_koy(s, kim)                      -- 0 dik, 1 sonuna kadar cekik
+    local k = kim == "o" and KOL_O or KOL_YERI
+    nesne_koy(kim == "o" and "kumar kolu o" or "kumar kolu", k[1], k[2] + 0.055, k[3], kim == "o" and 90 or 270, -28 + 86 * s)
+end
+
+function tetigi_koy(kim, dis, ek)           -- Her dis tetik demirini biraz geri ceker
+    nesne_koy("tetik " .. kim, 0, 0.2, -0.011 * dis - (ek or 0))
+end
+
+function suzul(sure, is)                  -- is(0..1)
+    local basi = zaman()
+    while true do
+        local t = math.min(1, (zaman() - basi) / sure)
+        is(t * t * (3 - 2 * t))
+        if t >= 1 then return end
+        bekle()
+    end
+end
+
 function masayi_kur()
+    nesne("kumar kol kutusu", "KUMAR_KOL", KOL_YERI[1], KOL_YERI[2], KOL_YERI[3])
+    nesne("kumar kolu", "OYUN_KOL", KOL_YERI[1], KOL_YERI[2] + 0.055, KOL_YERI[3], 270, 0.95)
+    nesne("kumar kol kutusu o", "KUMAR_KOL", KOL_O[1], KOL_O[2], KOL_O[3], 180)
+    nesne("kumar kolu o", "OYUN_KOL", KOL_O[1], KOL_O[2] + 0.055, KOL_O[3], 90, 0.95)
+    kolu_koy(0)
+    kolu_koy(0, "o")
     nesne("masa", "KUMAR_MASA", KUMAR[1], KUMAR[2], KUMAR[3])
     engel(KUMAR[1], KUMAR[2] + KUMAR[4] / 2, KUMAR[3], 1.06, KUMAR[4], 1.54, 0, "masa")
     for kim, d in pairs(DUZENEK) do
         nesne("duzenek " .. kim, "DUZENEK", d[1], KUMAR[2] + KUMAR[4], d[2], d[3])
         nesne("cark " .. kim, "DUZENEK_CARK", 0.056 * d[4], 0.18, 0, 0, 1, "duzenek " .. kim)
+        nesne("silah " .. kim, "DUZENEK_SILAH", 0, SILAH_Y, 0.02, 0, 1, "duzenek " .. kim)
+        nesne("tetik " .. kim, "DUZENEK_TETIK", 0, 0.2, 0, 0, 1, "duzenek " .. kim)
         for i = 1, 3 do lamba(kim, i, false) end
     end
 end
@@ -1848,6 +1879,7 @@ function carki_dondur(kim, kac)             -- Bir dis ilerler
         local s = math.floor(t * 4) / 4 + math.max(0, (t * 4) % 1 - 0.55) / 0.45 / 4        -- Takilarak doner
         carkin_acisi[kim] = once + 120 * math.min(1, s)
         nesne_koy("cark " .. kim, 0.056 * d[4], 0.18, 0, 0, carkin_acisi[kim])
+        tetigi_koy(kim, kac - 1 + s)
         if t >= 1 then break end
         bekle()
     end
@@ -1856,7 +1888,46 @@ function carki_dondur(kim, kac)             -- Bir dis ilerler
 end
 
 function atesle(kim)
+    tetigi_koy(kim, 3, 0.014)
     silah_at(namlu(kim))
+    paralel(function()                      -- Geri teper, yataginda sallanip durur
+        local basi = zaman()
+        while zaman() - basi < 0.9 do
+            local t = zaman() - basi
+            local s = math.exp(-t * 6)
+            nesne_koy("silah " .. kim, 0, SILAH_Y + 0.02 * s, 0.02 - 0.09 * s * math.cos(t * 16), 0, -9 * s * math.cos(t * 11))
+            bekle()
+        end
+        nesne_koy("silah " .. kim, 0, SILAH_Y, 0.02, 0, 0)
+    end)
+end
+
+function duzenegi_sifirla()
+    for kim in pairs(DUZENEK) do
+        for i = 1, 3 do lamba(kim, i, false) end
+        suzul(0.5, function(s) tetigi_koy(kim, 3 * (1 - s)) end)
+    end
+end
+
+-- Carka sokulan el: disli sikisir, zorlar, yerinden firlar. Yatagi bosalan silah yana devrilir
+function duzenek_dagil(kim)
+    local d = DUZENEK[kim]
+    local s1 = d[4]
+    ses_yer("tasma_sik.wav", d[1], KUMAR[2] + 1, d[2], 0.8, 1.5)
+    paralel(function()
+        local acik = carkin_acisi[kim]
+        suzul(0.32, function(s) nesne_koy("cark " .. kim, (0.056 + 0.10 * s) * s1, 0.18 + 0.09 * math.sin(s * math.pi) - 0.165 * s * s, 0.10 * s, 0, acik + 300 * s) end)
+        ses_yer("Flashbang_Bounce.wav", d[1], KUMAR[2] + 0.8, d[2], 0.8, 0.8)
+        suzul(0.9, function(s) nesne_koy("cark " .. kim, (0.156 + 0.05 * s) * s1, 0.015, 0.10 + 0.09 * s, 260 * s, 0, 90) end)
+    end)
+    suzul(0.25, function(s) tetigi_koy(kim, 3 * (1 - s), -0.02 * s) end)
+    ses_yer("SPAS_RackOut.wav", d[1], KUMAR[2] + 1, d[2], 1, 0.7)
+    suzul(0.45, function(s)               -- Namlu bosluga doner ve masaya duser
+        s = s * s
+        nesne_koy("silah " .. kim, 0.03 * s * s1, SILAH_Y - 0.03 * s, 0.02, -48 * s * s1, 14 * s, 40 * s * s1)
+    end)
+    ses_yer("kapi_yumruk.wav", d[1], KUMAR[2] + 0.8, d[2], 0.5, 1.5)
+    for i = 1, 3 do lamba(kim, i, false) end
 end
 
 function kart_degeri(el)
@@ -1883,7 +1954,7 @@ function toplami_yaz(kim, metin, orta)
     end
 end
 
-function kart_oyunu()
+function kart_oyunu(kesin)                  -- kesin: bir kere kaybeden bu sefer hep kazanir
     local mx, my, mz = KUMAR[1], KUMAR[2] + KUMAR[4], KUMAR[3]
     local deste, kartlar, no = {}, {}, 0
     local px, py, pz = mx + 0.02, my + 0.012, mz - 0.29     -- Destenin yeri
@@ -1909,7 +1980,29 @@ function kart_oyunu()
         end
     end
 
-    local function ver(el, benim, acik)      -- Desteden bir kart kayar
+    local function sec(uygun)                -- Destenin ustune uygun bir kart gelir
+        local l = {}
+        for i, k in ipairs(deste) do if uygun(k) then l[#l + 1] = i end end
+        if #l > 0 then deste[#deste + 1] = table.remove(deste, l[math.random(#l)]) end
+    end
+
+    local function hazirla(el, benim, onceki)
+        local function olursa(k)
+            local yeni = { k }
+            for _, e in ipairs(el) do yeni[#yeni + 1] = e end
+            return kart_degeri(yeni)
+        end
+        if benim then sec(function(k) return olursa(k) <= 21 and (#el > 0 or k.r ~= "A") end)
+        elseif #el == 0 then sec(function(k) return kart_degeri({ k }) >= 5 and kart_degeri({ k }) <= 9 end)
+        elseif #el == 1 then sec(function(k) local n = olursa(k) return n >= 12 and n <= 15 and k.r ~= "A" end)
+        else
+            local hedef = math.random() < 0.5 and onceki >= 18
+            sec(function(k) local n = olursa(k) if hedef then return n >= 16 and n < onceki end return n > 21 end)
+        end
+    end
+
+    local function ver(el, benim, acik, onceki)      -- Desteden bir kart kayar
+        if kesin then hazirla(el, benim, onceki or 0) end
         local k = table.remove(deste)
         no = no + 1
         k.ad, k.acik, k.egri = "kart " .. no, false, (math.random() - 0.5) * 7
@@ -1999,7 +2092,7 @@ function kart_oyunu()
         durum()
         bekle(0.7)
         if b <= 21 then
-            while kart_degeri(onun) < O_DURUR or (kart_degeri(onun) < b and kart_degeri(onun) < 17) do ver(onun, false, true) durum() bekle(0.7) end
+            while kart_degeri(onun) < O_DURUR or (kart_degeri(onun) < b and kart_degeri(onun) < 17) do ver(onun, false, true, b) durum() bekle(0.7) end
         end
         local n = kart_degeri(onun)
         local sonuc = b > 21 and "o" or n > 21 and "ben" or b > n and "ben" or n > b and "o" or "yok"
@@ -2071,15 +2164,21 @@ function acilis_oyunu()
         "Oyun yirmi bir. Kaybettigin her el, carki bir dis ilerletir.",
         "Uc dis, bir tetik. Namlularin biri sana bakiyor, biri ona.",
         "Kazanan kapidan cikar." }, true, true)
-    while not kart_oyunu() do
+    local kaybetti = false
+    while not kart_oyunu(kaybetti) do
+        kaybetti = true
+        ses_yer("Drag.wav", KOL_O[1], KOL_O[2], KOL_O[3], 0.7, 1.4)
+        suzul(0.6, function(s) kolu_koy(s, "o") tetigi_koy("ben", 3, 0.006 * s) end)
         atesle("ben")
+        paralel(function() bekle(3) kolu_koy(0, "o") end)
         karart(1, 0.04)
         kalp_durdur(0.1)
         bekle(1.6)
-        bitis("KAYBETTIN", "Ev Sahibi baska bir oyuncu bulur.", "", "R  -  yeniden otur")
+        bitis("KAYBETTIN", "Ev Sahibi eglendi.", "Bir el daha veriyor. Sans bu sefer sende.", "R  -  yeniden otur")
         while not basildi("R") do bekle() end
         bitis()
-        for i = 1, 3 do lamba("ben", i, false) lamba("o", i, false) end
+        duzenegi_sifirla()
+        carkin_acisi.ben, carkin_acisi.o = 0, 0
         karart(0, 1)
         bekle(0.6)
     end
@@ -2099,9 +2198,13 @@ function acilis_oyunu()
     yazi("", 0.1)
     karart(0, 0.5)
     if secim == "sik" then
-        ses("anahtar.wav", 0.8, 0.7)
         npc_ses(bagli, "ciglik", 1)
-        bekle(0.55)
+        suzul(0.6, function(s) kamera_bagla("koltuk", 0.06 * s, 1.68 - 0.05 * s, 0.05 * s, -20 * s, 55 - 45 * s, 30 - 22 * s, -28) end)
+        ses_yer("Drag.wav", KOL_YERI[1], KOL_YERI[2], KOL_YERI[3], 0.7, 1.4)
+        suzul(0.7, function(s) kolu_koy(0.55 * s) tetigi_koy("o", 3, 0.006 * s) end)
+        bekle(0.25)
+        ses_yer("tasma_sik.wav", KOL_YERI[1], KOL_YERI[2], KOL_YERI[3], 1, 0.8)
+        suzul(0.16, function(s) kolu_koy(0.55 + 0.45 * s) end)
         atesle("o")
         salla(0.14, 0.7)
         tasma_cikar(bagli)
@@ -2134,7 +2237,16 @@ function acilis_oyunu()
             kan_lekesi(d[1] - 0.45, UST, d[2] + 0.1 * i, 0.4)
             bekle(0.5)
         end
-        for i = 1, 3 do lamba("o", i, false) end
+        yazi("Disli sikisti!", 1.6)
+        for i = 1, 5 do                         -- Mekanizma zorlar, demir titrer
+            suzul(0.09, function(s) nesne_koy("cark o", 0.056 * d[4], 0.18, 0, 0, carkin_acisi.o + 13 * s) tetigi_koy("o", 3, 0.007 * s) end)
+            ses_yer("tasma_tik.wav", d[1], KUMAR[2] + 1, d[2], 1, 0.6)
+            suzul(0.09, function(s) nesne_koy("cark o", 0.056 * d[4], 0.18, 0, 0, carkin_acisi.o + 13 * (1 - s)) tetigi_koy("o", 3, 0.007 * (1 - s)) end)
+        end
+        karart(0, 0.3)
+        duzenek_dagil("o")
+        yazi("Disli kirildi, silah yatagindan dustu. Kimse olmeyecek.", 3)
+        bekle(1.6)
         titreme(1)
         kurtar(bagli)
         karart(0, 1.5)
@@ -2174,7 +2286,6 @@ local function uyanis()
     end
     bagli = kurbanlar[#KURBANLAR]
     oturt(bagli, "o", MASA_O)
-    npc_masa(bagli, KUMAR[1] + 0.33, KUMAR[2] + KUMAR[4], KUMAR[3])
     npc_cirpin(bagli, 0.15)
     benim = npc(0, MASA_BEN[1], MASA_BEN[2], MASA_BEN[3], 270)   -- Kendi govdemiz: basimizi egince gorunur
     oturt(benim, "ben", MASA_BEN)
@@ -3219,7 +3330,7 @@ end
 -- 8. Son 2: polisle catisma -----------------------------------------------------
 
 local SILAH = "P90"                -- Polisin silahi: "P90" ya da "Glock"
-local ISABET, HASAR = 0.40, 5      -- Polisin nisani (0 - 1) ve bir merminin goturdugu can
+local ISABET, HASAR = 0.43, 6      -- Polisin nisani (0 - 1) ve bir merminin goturdugu can
 local polisler = {}
 
 local function kalan_polis()
@@ -3429,17 +3540,27 @@ local function polis_sonu()
             once = math.max(once, kalan)
         end
     end)
+    paralel(function()   -- Ses bombasi: oyuncu bagirisi duyar, basini cevirecek zamani olur
+        local havada, kor = false, false
+        while kalan_polis() > 0 and not oldu do
+            local h, _, k = flas()
+            if h and not havada then yazi("- FLAS ATIYORUM!   (Basini cevir)", 1.6) end
+            if k > 0.5 and not kor then salla(0.12, 0.6) end
+            havada, kor = h, k > 0.5
+            bekle(0.05)
+        end
+    end)
     local basi, ikinci = zaman(), false
     while true do
         local kalan = kalan_polis()
-        if not ikinci and (kalan <= 5 or zaman() - basi > 45) then   -- Arkadan ikisi daha
+        if not ikinci and (kalan <= 5 or zaman() - basi > 45) then   -- Arkadan ucu daha
             ikinci = true
-            for _, p in ipairs({ { 42.6, 31.05, 35.4 }, { 43.2, 31.05, 36.5 } }) do polis_gelir(p[1], p[2], p[3], 90, false) end
+            for _, p in ipairs({ { 42.6, 31.05, 35.4 }, { 43.2, 31.05, 36.5 }, { 43.9, 31.05, 35.6 } }) do polis_gelir(p[1], p[2], p[3], 90, false) end
             ihbar()
             yazi("- Ates ediyor! Destek, iceri!", 2.5)
         elseif kalan == 0 then break end
         -- Uc kisi hemen girer, arabadakiler onlar dustukce ya da 9 saniyede bir
-        polisleri_yonlendir(3 + math.floor((zaman() - basi) / 9))
+        polisleri_yonlendir(3 + math.floor((zaman() - basi) / 7))
         if not oldu then gorev("Polisle catis: " .. kalan .. " kisi kaldi") end
         bekle(0.25)
     end
