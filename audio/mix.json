@@ -27,13 +27,23 @@
         "korku.wav": -9.2,
         "nefes.wav": -4.1,
         "parmaklik_acil.wav": -16.2,
-        "siren.wav": -12.6,
+        "siren.wav": -10.7,
         "surukleme.wav": -22.0,
-        "telsiz.wav": -4.6,
+        "telsiz_cinayet.wav": -16.6,
+        "telsiz_hava.wav": -16.8,
+        "telsiz_ilerle.wav": -15.0,
+        "telsiz_kurtarma.wav": -14.3,
+        "telsiz_sikistim.wav": -14.5,
+        "telsiz_silahli.wav": -15.0,
+        "telsiz_supheli.wav": -16.7,
+        "telsiz_vardik.wav": -16.0,
+        "telsiz_vuruldum.wav": -17.2,
         "trafo.wav": -10.3,
         "vurgu.wav": -10.8,
         "muzik_giris": -15.5,
         "muzik_sahne": -20.1,
-        "kovala": -11.6
+        "kovala": -11.6,
+        "muzik_baskin": -15.5,
+        "muzik_baskin_son": -13.0
     }
 }

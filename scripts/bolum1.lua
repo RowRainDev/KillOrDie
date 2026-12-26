@@ -1530,12 +1530,17 @@ local function arabaya_bin()
     gorev()
 end
 
-local function gidis(baslangic_yeri, sozler)
+-- final: arabaya binince calan muzik susar, motor calisip goruntu gelince final girer. Buyuk vurusu bitis yazisiyla ayni anda
+local baskin_muzigi
+local FINAL_VURUS = 10.25          -- muzik_baskin_son icinde buyuk vurusun saniyesi
+
+local function gidis(baslangic_yeri, sozler, final)
     gidiyor = true
     kontrol(false)
     ses("araba_kapi.wav", 0.9)
+    if final and baskin_muzigi then ses_kapat(baskin_muzigi, 0.5) end
     karart(1, 0.35)
-    if npc_yasiyor(adam) then npc_sil(adam) end
+    if adam and npc_yasiyor(adam) then npc_sil(adam) end -- Polis noktasindan baslayinca katil hic yok
     bekle(0.9)
     silahlari_al()
     ses("araba_kapi_kapat.wav", 0.8)
@@ -1552,6 +1557,7 @@ local function gidis(baslangic_yeri, sozler)
     isik("Gosterge", 1)
     local yol_sesi, motor = ses_dongu("araba_ici.wav", 0), ses_dongu("araba_rolanti.wav", 0.3)
     karart(0, 1.6)
+    if final then muzik("muzik_baskin_son", 1.0, 0) end
     paralel(function()
         bekle(1.8)
         for _, soz in ipairs(sozler) do
@@ -1563,12 +1569,12 @@ local function gidis(baslangic_yeri, sozler)
     while zaman() - basi < 14 and d > 3 do
         local gecen = zaman() - once
         once = zaman()
-        hiz = math.min(10.5, hiz + 2.2 * gecen)
+        hiz = math.min(final and 7.6 or 10.5, hiz + 2.2 * gecen)
         d = d - hiz * gecen
         isiklari_tasi(araba_sur("araba", d, 0, hiz / 10.5, true))
         ses_seviye(yol_sesi, math.min(1, hiz / 9) * 0.55)
         ses_seviye(motor, 0.1 + (1 - hiz / 10.5) * 0.3)
-        if not bitiyor and (zaman() - basi > 11.5 or d < 24) then
+        if not bitiyor and (zaman() - basi > 11.5 or d < (final and 18 or 24)) then
             bitiyor = true
             karart(1, 2)
         end
@@ -1577,7 +1583,8 @@ local function gidis(baslangic_yeri, sozler)
     karart(1)
     ses_kapat(yol_sesi, 3)
     ses_kapat(motor, 3)
-    bekle(0.8)
+    if not final then bekle(0.8) end
+    while final and zaman() - basi < FINAL_VURUS do bekle() end
 end
 
 local function son(ad, satir)
@@ -1602,7 +1609,8 @@ end
 
 -- 8. Son 2: polisle catisma -----------------------------------------------------
 
-local ISABET, HASAR = 0.40, 8      -- Polisin nisani (0 - 1) ve bir merminin goturdugu can
+local SILAH = "P90"                -- Polisin silahi: "P90" ya da "Glock"
+local ISABET, HASAR = 0.40, 5      -- Polisin nisani (0 - 1) ve bir merminin goturdugu can
 local polisler = {}
 
 local function kalan_polis()
@@ -1613,13 +1621,39 @@ end
 
 local function polis_gelir(x, y, z, yon, bekler)
     local model = #polisler % 2 == 0 and "SwatMavi" or "SwatPompali"
-    polisler[#polisler + 1] = { kisi = polis(0, x, y, z, yon, bekler, ISABET, HASAR, model, "Swat"), bekler = bekler }
+    polisler[#polisler + 1] = { kisi = polis(0, x, y, z, yon, bekler, ISABET, HASAR, model, "Swat", SILAH), bekler = bekler }
 end
 
 local EV_KAPISI = { 41.6, 31.05, 36.0 }        -- Kapinin onu
 local EV_ICI = { 38.5, 31.4, 36.2 }           -- Kapinin arkasi
 
 local function evde(x, z) return x > 18 and x < 39.9 and z > 23.4 and z < 40.6 end
+
+-- Telsiz konusmalari. Ses polisin uzerinden gelir, duvar arkasindan boguk duyulur
+local TELSIZ = {
+    yolda = { "telsiz_supheli.wav", "telsiz_vardik.wav" },
+    catisma = { "telsiz_ilerle.wav", "telsiz_sikistim.wav", "telsiz_silahli.wav", "telsiz_cinayet.wav" },
+    vurulan = { "telsiz_vuruldum.wav", "telsiz_kurtarma.wav" },
+    son = { "telsiz_hava.wav" }
+}
+local telsiz_sira = {}
+local function telsiz(tur, x, y, z, guc)
+    telsiz_sira[tur] = (telsiz_sira[tur] or 0) % #TELSIZ[tur] + 1
+    ses_koy(ses(TELSIZ[tur][telsiz_sira[tur]], 0), x, y + 1.3, z, guc or 1, 40, true, 0.4)
+end
+
+local function en_yakin_polis(olu)       -- olu: yerde yatanlarin en yakini
+    local ox, oy, oz = oyuncu()
+    local en, ex, ey, ez = 1e9
+    for _, p in ipairs(polisler) do
+        local x, y, z = npc_konum(p.kisi)
+        if x and savasiyor(p.kisi) ~= (olu or false) then
+            local u = (x - ox) ^ 2 + (z - oz) ^ 2 + ((y - oy) * 3) ^ 2
+            if u < en then en, ex, ey, ez = u, x, y, z end
+        end
+    end
+    return ex, ey, ez
+end
 
 -- Oyuncu hangi taraftaysa polis de kapidan gecip o tarafa gelir. Arabadakiler sirayla girer.
 local function polisleri_yonlendir(iceri_say)
@@ -1645,19 +1679,33 @@ local function polisleri_yonlendir(iceri_say)
     end
 end
 
+local SIREN_SESI, SIREN_MENZIL, SIREN_UZAK = 2.2, 170, 105 -- SIREN_UZAK: ilk duyuldugunda kac metre otede
+
 local function baskindan_once()
-    local siren = ses_dongu("siren.wav", 0.02)
+    -- Siren birinci kamyonun ustunde: uzaktan gelir, evin icinde boguk duyulur, kamyon durunca susar
+    local siren = ses_dongu("siren.wav", 0)
+    local sx, sy, sz, son_uzaklik
+    local function siren_yeri(x, y, z, gecen)
+        sx, sy, sz = x, y + 2.6, z
+        ses_koy(siren, sx, sy, sz, SIREN_SESI, SIREN_MENZIL, true, 0.45)
+        local ox, _, oz = oyuncu()
+        local uzaklik = math.sqrt((x - ox) ^ 2 + (z - oz) ^ 2)
+        if son_uzaklik and gecen > 0 then ses_hiz(siren, math.max(0.93, math.min(1.07, 1 + (son_uzaklik - uzaklik) / gecen / 340))) end
+        son_uzaklik = uzaklik
+    end
+    baskin_muzigi = muzik("muzik_baskin", 0.6, 7)
     paralel(function()
-        for i = 1, 40 do
-            ses_seviye(siren, 0.02 + i / 40 * 0.42)
-            bekle(0.25)
-        end
-        bekle(14)
-        for i = 40, 0, -1 do
-            ses_seviye(siren, 0.03 + i / 40 * 0.39)
-            bekle(0.1)
+        local bx, by, bz, _, _, dx, dz = yolda(0, 1.5)
+        local d, once = -SIREN_UZAK, zaman()
+        while d < 1 do
+            bekle()
+            local gecen = zaman() - once
+            once = zaman()
+            d = d + 15 * gecen
+            siren_yeri(bx + dx * d, by, bz + dz * d, gecen)
         end
     end)
+    bekle(SIREN_UZAK / 15 - 2)
     bekle(2)
     yazi("Siren... Biri polisi aramis!", 3)
 
@@ -1673,12 +1721,16 @@ local function baskindan_once()
                 once = zaman()
                 d = math.min(dur, d + (math.min(15, math.sqrt(math.max(0, 7 * (dur - d)))) + 0.15) * gecen)
                 local x, y, z = araba_sur(ad, d, yan, 0.6)
-                if i == 1 then isik_koy("Polis 1", x, y + 2.75, z) end
+                if i == 1 then isik_koy("Polis 1", x, y + 2.75, z) siren_yeri(x, y, z, gecen) end
                 bekle()
             end
             araba_sur(ad, dur, yan, 0)
             local x, y, z, yon = yolda(dur, yan)
             engel(x, y + 1.2, z, 2.5, 2.4, 6.0, yon)
+            if i == 1 then
+                ses_hiz(siren, 1)
+                paralel(function() bekle(2.2) ses_kapat(siren, 0.7) end)
+            end
             bekle(0.6)
             ses("araba_kapi.wav", 0.35)
             for a = 1, 12 do araba_kapilari(ad, a / 12) bekle(0.03) end
@@ -1721,6 +1773,7 @@ local function polis_sonu()
         durus(-1.3, 58, -6, 0.6)
         salla(0.4, 0.5)
         ses("darbe.wav", 0.9)
+        if baskin_muzigi then ses_kapat(baskin_muzigi, 1.8) end
         karart(1, 1.8)
         bekle(2)
         bitis("VURULDUN", "Polis seni vurdu.", "R  -  polisin geldigi andan tekrar dene")
@@ -1737,6 +1790,7 @@ local function polis_sonu()
         ses(ses_ayari, math.max(0.2, 1 - uzaklik / 24))
     end
     for i = 1, 3 do
+        if i < 3 then telsiz("yolda", 42.5, ZEMIN, 36, 5) end
         vur("kapi_yumruk.wav")
         yazi(i < 3 and "- POLIS! KAPIYI ACIN!" or "- KAPIYI KIRIN! GIRIYORUZ!", 2.2)
         bekle(3)
@@ -1750,10 +1804,20 @@ local function polis_sonu()
     ihbar()
 
     paralel(function()   -- Telsizle yerini birbirlerine soylerler
+        local once, sessiz, ihbar_an = kalan_polis(), zaman(), zaman()
         while kalan_polis() > 0 and not oldu do
-            bekle(11)
-            ihbar()
-            if kalan_polis() > 0 then ses("telsiz.wav", 0.35) end
+            bekle(0.3)
+            local kalan = kalan_polis()
+            if zaman() - ihbar_an > 11 then ihbar() ihbar_an = zaman() end
+            local tur = kalan < once and "vurulan" or "catisma"
+            if zaman() - sessiz > (tur == "vurulan" and 5 or 10) then
+                if tur == "vurulan" then bekle(1.2) end
+                local x, y, z = en_yakin_polis()
+                if x then telsiz(tur, x, y, z) end
+                sessiz = zaman()
+                once = kalan
+            end
+            once = math.max(once, kalan)
         end
     end)
     local basi, ikinci = zaman(), false
@@ -1771,12 +1835,15 @@ local function polis_sonu()
         bekle(0.25)
     end
     gorev()
-    ses("telsiz.wav", 0.6)
+    do
+        local x, y, z = en_yakin_polis(true) -- Cevap veren yok, telsizi hala acik
+        if x then telsiz("son", x, y, z, 1.6) end
+    end
     bekle(1)
     yazi("- Merkez... ekipten ses yok. Butun birimler oraya!", 3.5)
     bekle(3)
     arabaya_bin()
-    gidis(YOL_SONU - 27, { "Daha fazlasi yolda. Gaza bas.", "Artik adimi biliyorlar." })
+    gidis(YOL_SONU - 27, { "Daha fazlasi yolda. Gaza bas.", "Artik adimi biliyorlar." }, true)
     son("CATISMA", "Vurulan polis: " .. #polisler .. "   Bu isin iki sonu var.")
 end
 
@@ -1816,7 +1883,8 @@ local function korkuyu_izle()
 end
 
 -- SWAT modelleri bir kere hazirlansin: ilk gelenler oyunu takmasin
-for _, model in ipairs({ "SwatMavi", "SwatPompali" }) do npc_sil(polis(0, 27, 31.05, 44, 0, true, 0, 0, model, "Swat")) end
+for _, model in ipairs({ "SwatMavi", "SwatPompali" }) do npc_sil(polis(0, 27, 31.05, 44, 0, true, 0, 0, model, "Swat", SILAH)) end
+paralel(function() if SILAH ~= "Glock" then local s = esya(SILAH, 27, 31.05, 44) bekle(1) esya_sil(s) end end) -- Yere dusen ilk silah da oyunu takmasin
 npc_temizle()
 kapilari_hazirla()
 paralel(korkuyu_izle)

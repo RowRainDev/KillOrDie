@@ -9,4 +9,10 @@ Vuruslar (gordu, gordu2, gordu3, vurgu, korku), hepsi freesound.org, CC0:
 kalp.wav: "Normal Heart Sound - normal speed", oyunun sahibi indirdi, 8 atisa kirpildi.
   Kaynagi ve lisansi bilinmiyor, oyun yayinlanmadan once bakilmali.
 
+Baskin muzigi (muzik_baskin.ogg, muzik_baskin_son.ogg): RowRain - Burn This Shit Down (RowRain Version).
+  Oyunun sahibi verdi. Bir "version" oldugu icin asil sarkinin haklari yayinlanmadan once bakilmali.
+
+siren.wav: "police_soun d.mp4", telsiz_*.wav: "police radio.mp3", ikisini de oyunun sahibi indirdi.
+  Kaynaklari ve lisanslari bilinmiyor, oyun yayinlanmadan once bakilmali.
+
 mix.json: her sesin kac desibel kisilacagi. "music" butun muzikleri birden kisar.
