@@ -3486,6 +3486,7 @@ end
 -- SWAT modelleri bir kere hazirlansin: ilk gelenler oyunu takmasin
 for _, model in ipairs({ "SwatMavi", "SwatPompali" }) do npc_sil(polis(0, 27, 31.05, 44, 0, true, 0, 0, model, "Swat", SILAH)) end
 paralel(function() if SILAH ~= "Glock" then local s = esya(SILAH, 27, 31.05, 44) bekle(1) esya_sil(s) end end) -- Yere dusen ilk silah da oyunu takmasin
+harita_alti(28.9)          -- Bodrumun tabani 29.25: bundan asagi dusen son durdugu yere doner
 npc_temizle()
 kapilari_hazirla()
 harita_sil("bull head 1")
