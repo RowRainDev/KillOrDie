@@ -1137,21 +1137,21 @@ local function sise_sayisi() local a, b = mermi("Molotov") return a + b end
 
 -- Televizyonun oyunu: 21. Masada iki pompali var, biri oyuncuya bakar, biri karsisindakine. Kaybedilen her el carki bir dis
 -- ilerletir, ucuncu diste tetik cekilir.
-MASA = { 37.6, 34.025, 28.55, 0.76 }        -- Yer, zemin, cuhanin yuksekligi
+KUMAR = { 37.6, 34.025, 28.55, 0.76 }        -- Yer, zemin, cuhanin yuksekligi
 DIS = 3                                     -- Tetige kadar kac dis var
 O_DURUR = 16                                -- Karsidaki bu sayidan sonra kart cekmez
 DUZENEK = {                                 -- x, z, yon, carkin ve lambalarin tarafi
-    ben = { MASA[1] + 0.08, MASA[3] + 0.47, 240, 1 },
-    o = { MASA[1] - 0.10, MASA[3] - 0.47, 58, -1 },
+    ben = { KUMAR[1] + 0.08, KUMAR[3] + 0.47, 240, 1 },
+    o = { KUMAR[1] - 0.10, KUMAR[3] - 0.47, 58, -1 },
 }
 carkin_acisi = { ben = 0, o = 0 }
 masa_hal = ""                               -- "sira": kart mi dursun mu, "karar": oyun bitti, kazanan secer
 
 function masayi_kur()
-    nesne("masa", "KUMAR_MASA", MASA[1], MASA[2], MASA[3])
-    engel(MASA[1], MASA[2] + MASA[4] / 2, MASA[3], 1.06, MASA[4], 1.54, 0, "masa")
+    nesne("masa", "KUMAR_MASA", KUMAR[1], KUMAR[2], KUMAR[3])
+    engel(KUMAR[1], KUMAR[2] + KUMAR[4] / 2, KUMAR[3], 1.06, KUMAR[4], 1.54, 0, "masa")
     for kim, d in pairs(DUZENEK) do
-        nesne("duzenek " .. kim, "DUZENEK", d[1], MASA[2] + MASA[4], d[2], d[3])
+        nesne("duzenek " .. kim, "DUZENEK", d[1], KUMAR[2] + KUMAR[4], d[2], d[3])
         nesne("cark " .. kim, "DUZENEK_CARK", 0.056 * d[4], 0.18, 0, 0, 1, "duzenek " .. kim)
         for i = 1, 3 do lamba(kim, i, false) end
     end
@@ -1166,13 +1166,13 @@ function namlu(kim)                         -- Agzi ve baktigi yer
     local d = DUZENEK[kim]
     local a = math.rad(d[3])
     local x, z = math.sin(a), math.cos(a)
-    return d[1] + x * 0.57, MASA[2] + MASA[4] + 0.34, d[2] + z * 0.57, d[1] + x * 1.2, MASA[2] + MASA[4] + 0.44, d[2] + z * 1.2
+    return d[1] + x * 0.57, KUMAR[2] + KUMAR[4] + 0.34, d[2] + z * 0.57, d[1] + x * 1.2, KUMAR[2] + KUMAR[4] + 0.44, d[2] + z * 1.2
 end
 
 function carki_dondur(kim, kac)             -- Bir dis ilerler
     local d = DUZENEK[kim]
     local basi, once = zaman(), carkin_acisi[kim]
-    ses_yer("tasma_sik.wav", d[1], MASA[2] + 1, d[2], 1, 0.9)
+    ses_yer("tasma_sik.wav", d[1], KUMAR[2] + 1, d[2], 1, 0.9)
     while true do
         local t = math.min(1, (zaman() - basi) / 0.9)
         local s = math.floor(t * 4) / 4 + math.max(0, (t * 4) % 1 - 0.55) / 0.45 / 4        -- Takilarak doner
@@ -1182,7 +1182,7 @@ function carki_dondur(kim, kac)             -- Bir dis ilerler
         bekle()
     end
     lamba(kim, kac, true)
-    ses_yer("SPAS_RackIn.wav", d[1], MASA[2] + 1, d[2], 1, 0.85)
+    ses_yer("SPAS_RackIn.wav", d[1], KUMAR[2] + 1, d[2], 1, 0.85)
 end
 
 function atesle(kim)
@@ -1205,16 +1205,16 @@ yazili = { ben = 0, o = 0 }
 function toplami_yaz(kim, metin, orta)
     for i = 1, yazili[kim] do nesne_sil("rakam " .. kim .. i) end
     yazili[kim] = #metin
-    local x = MASA[1] + (kim == "ben" and -0.238 or 0.032)
+    local x = KUMAR[1] + (kim == "ben" and -0.238 or 0.032)
     local boy = kim == "ben" and 1.1 or 1.55                   -- Uzaktaki daha buyuk ki okunsun
     for i = 1, #metin do
         local c = metin:sub(i, i)
-        nesne("rakam " .. kim .. i, "RAKAM_" .. (c == "?" and 10 or c == "+" and 11 or c), x, MASA[2] + MASA[4] + 0.003, (orta or MASA[3]) + (i - (#metin + 1) / 2) * 0.034 * boy, 270, boy)
+        nesne("rakam " .. kim .. i, "RAKAM_" .. (c == "?" and 10 or c == "+" and 11 or c), x, KUMAR[2] + KUMAR[4] + 0.003, (orta or KUMAR[3]) + (i - (#metin + 1) / 2) * 0.034 * boy, 270, boy)
     end
 end
 
 function kart_oyunu()
-    local mx, my, mz = MASA[1], MASA[2] + MASA[4], MASA[3]
+    local mx, my, mz = KUMAR[1], KUMAR[2] + KUMAR[4], KUMAR[3]
     local deste, kartlar, no = {}, {}, 0
     local px, py, pz = mx + 0.02, my + 0.012, mz - 0.29     -- Destenin yeri
 
@@ -1347,7 +1347,7 @@ end
 
 -- Tavandan iple iner, olenin onunde asili kalir
 function anahtar_indir(x, y, z)
-    local tavan, basi, sure = MASA[2] + 2.5, zaman(), 3.2
+    local tavan, basi, sure = KUMAR[2] + 2.5, zaman(), 3.2
     nesne("anahtar ipi", "KUMAR_IP", x, tavan, z)
     nesne("kanca", "KUMAR_KANCA", x, tavan, z)
     nesne("inen anahtar", "SmallKey", x, tavan, z, 0, 1.8)
@@ -1380,7 +1380,7 @@ end
 ip_parca = {}
 
 function acilis_oyunu()
-    local mx, my, mz = MASA[1], MASA[2] + MASA[4], MASA[3]
+    local mx, my, mz = KUMAR[1], KUMAR[2] + KUMAR[4], KUMAR[3]
     bicagi_koy()                                     -- Hep eski odasinda
     ev_sahibi({ "Uyandin. Guzel.", "Citayi yukseltmek istiyordun. Bu evi sen secmedin. Ev seni secti.",
         "Oyun yirmi bir. Kaybettigin her el, carki bir dis ilerletir.",
@@ -1439,7 +1439,7 @@ function acilis_oyunu()
         end
         yazi("Elimi disliye soktum.", 2)
         for i = 1, 3 do
-            ses_yer("tasma_sik.wav", d[1], MASA[2] + 1, d[2], 1, 0.8 - i * 0.05)
+            ses_yer("tasma_sik.wav", d[1], KUMAR[2] + 1, d[2], 1, 0.8 - i * 0.05)
             ses("GoreSplat.wav", 0.9, 1 + i * 0.1)
             ses(i == 3 and "Grinder_Crunch_2.wav" or "darbe.wav", 0.7, 1.2)
             carkin_acisi.o = carkin_acisi.o + 6
@@ -1496,15 +1496,15 @@ local function uyanis()
     end
     bagli = kurbanlar[#KURBANLAR]
     npc_diz(bagli)
-    npc_masa(bagli, MASA[1] + 0.33, MASA[2] + MASA[4], MASA[3])
+    npc_masa(bagli, KUMAR[1] + 0.33, KUMAR[2] + KUMAR[4], KUMAR[3])
     for _, ad in ipairs({ "Rockingchair 4", "vintage crutches 2", "small wooden table 4", "Television 2", "concrete cat statue 1", "painted wooden stool 4" }) do harita_sil(ad) end
     masayi_kur()
     nesne("tv masasi", "PH_small_wooden_table_01", TVLER[1][2], UST, TVLER[1][4], TVLER[1][5])
     nesne("televizyon", "PH_Television_01", TVLER[1][2], TVLER[1][3], TVLER[1][4], TVLER[1][5])
-    nesne("sandalye", "PH_dining_chair_02", 36.62, UST, MASA[3] + 0.75, 200)
-    nesne("zincir", "ZINCIR", 38.42, UST, MASA[3], 270)
-    nesne("koltuk", "KART_K_S", 36.86, UST - 0.4, MASA[3], 270)
-    isik_ekle("Masa isigi", MASA[1] - 0.05, MASA[2] + 1.75, MASA[3], 1, 0.80, 0.55, 3.0, 1.6)
+    nesne("sandalye", "PH_dining_chair_02", 36.62, UST, KUMAR[3] + 0.75, 200)
+    nesne("zincir", "ZINCIR", 38.42, UST, KUMAR[3], 270)
+    nesne("koltuk", "KART_K_S", 36.86, UST - 0.4, KUMAR[3], 270)
+    isik_ekle("Masa isigi", KUMAR[1] - 0.05, KUMAR[2] + 1.75, KUMAR[3], 1, 0.80, 0.55, 3.0, 1.6)
     paralel(televizyonlar)
     paralel(cigliklari_izle)
 
