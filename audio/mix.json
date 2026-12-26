@@ -29,8 +29,15 @@
         "kart_3.wav": 1.7,
         "kart_cevir.wav": 1.5,
         "korku.wav": -9.2,
+        "kovala": -11.6,
+        "kutu_nota.wav": -7.7,
+        "muzik_baskin": -15.5,
+        "muzik_baskin_son": -12.8,
+        "muzik_giris": -15.5,
+        "muzik_sahne": -20.1,
         "nefes.wav": -4.1,
         "parmaklik_acil.wav": -16.2,
+        "sinyal.wav": -9.6,
         "siren.wav": -10.7,
         "surukleme.wav": -22.0,
         "tasma_acil.wav": -8.7,
@@ -48,11 +55,6 @@
         "trafo.wav": -10.3,
         "tv_acil.wav": -6.6,
         "tv_karinca.wav": -12.9,
-        "vurgu.wav": -10.8,
-        "muzik_giris": -15.5,
-        "muzik_sahne": -20.1,
-        "kovala": -11.6,
-        "muzik_baskin": -15.5,
-        "muzik_baskin_son": -12.8
+        "vurgu.wav": -10.8
     }
 }
