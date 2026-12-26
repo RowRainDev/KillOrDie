@@ -54,7 +54,7 @@ BAYGIN_SON = 22                  -- Son oyunda: onu ogutucunun yaninda bayiltmay
 TUZAK_GUCU = 1.35                -- Tuzaktan sonra bayiltmak ne kadar zorlasir
 ISIK_RAHAT = 45                  -- Isik gelince kac saniye sonra yine salteri indirmeye gider
 kandirdi = false                 -- Ogutucunun onunde uyandi
-FISEK_ODUL = 2             -- Oldurulenin tasmasindan dusen fisek
+FISEK_ODUL = 4             -- Kolla oldurulen her kisi icin makinenin verdigi fisek
 local OYUN_SURE = 60             -- Kirmizi odadaki oyunun suresi
 local AV_GUCU = 30               -- Oldurdugu her kisi onu ne kadar guclendirir
 local FISEK_SILAHTA, FISEK_MAHZEN, FISEK_DEPO = 4, 6, 4   -- Evdeki butun fisekler
@@ -1036,7 +1036,7 @@ TESEKKUR = { "- Sagol... Seni duyarsam yardim ederim.", "- Acildi! Artik beni bu
 
 -- Odalardaki oyunlar ----------------------------------------------------------
 -- Evdeki herkes kendi odasinda, Ev Sahibinin bir oyununun icinde bagli oturur. Iki yol var:
---   Kolu cekmek: hemen olur, kayislari acilir. Ana kapi et ister: bicakla kesilip catidaki tartiya tasinir.
+--   Kolu cekmek: hemen olur, kayislari acilir, makine fisek verir (bicakla oldurmek vermez). Ana kapi et ister: bicakla kesilip catidaki tartiya tasinir.
 --   Her olu katili de buyutur.
 --   Oyunu kazanmak: kurtulur, makinesindeki sigorta bizim olur. Bodrumdaki panoya dort sigorta takilinca
 --   catidaki ogutucuye elektrik gelir. Katil ancak orada olur.
@@ -1058,7 +1058,7 @@ OYUNLAR = {
     { id = "salon", ad = "KIMILDAMA", kisi = { 5 }, s = { { 19.3, 31.4, 25.2, 45 } }, kol = { { 20.35, 31.4, 24.7, 20 } }, cihaz = { 19.3, 31.4, 25.2, 45 } },
     { id = "mutfak", ad = "KAYNAR", kisi = { 6 }, s = { { 33.45, 31.4, 28.0, 180 } }, kol = { { 32.33, 31.4, 27.1, 90 } }, cihaz = { 32.65, 31.4, 28.2, 180 } },
     { id = "calisma", ad = "FREKANS", kisi = { 7 }, s = { { 38.9, 31.4, 33.5, 270 } }, kol = { { 39.2, 31.4, 34.25, 270 } }, cihaz = { 39.15, 31.4, 32.45, 270 } },
-    { id = "bodrum", ad = "KIMIN NEFESI", kisi = { 8 }, s = { { 20.0, 29.25, 25.6, 90 } }, kol = { { 22.4, 29.25, 25.0, 0 } }, cihaz = { 20.0, 29.25, 27.2, 90 } },
+    { id = "bodrum", ad = "KIMIN NEFESI", kisi = { 8 }, s = { { 20.0, 29.25, 25.6, 90 } }, kol = { { 22.4, 29.25, 25.12, 0 } }, cihaz = { 20.0, 29.25, 27.2, 90 } },
 }
 OYUN_SOZU = {   -- Ilk yaklasinca bagli olan, sonra Ev Sahibi
     yatak = { "- Yapma! Once onu dinle... ikimiz de yasayabiliriz!", "Iki can, bir terazi. Hepsini koy, esitle." },
@@ -1075,12 +1075,12 @@ function onunde(x, z, n, ileri, yana)        -- Cihazin onundeki, yanindaki nokt
     return x + math.sin(a) * ileri + math.cos(a) * (yana or 0), z + math.cos(a) * ileri - math.sin(a) * (yana or 0)
 end
 
--- otur: kalcanin yuksekligi, kol: kolcaklarin yana uzakligi, bilek: bileklerin oturaktan yuksekligi
+-- bag: gogus kayisinin arkada, ayak kayisinin onde baglandigi yer (yana, ileri). otur: kalcanin yuksekligi, kol: kolcaklarin yana uzakligi, bilek: bileklerin oturaktan yuksekligi
 SANDALYELER = {
-    GALLINERA = { otur = 0.46, kol = 0.265, bilek = 0.218 },
-    GOTIK = { otur = 0.515, kol = 0.236, bilek = 0.285 },
-    YESIL = { otur = 0.468, kol = 0.292, bilek = 0.24 },
-    TEKER = { otur = 0.527, kol = 0.262, bilek = 0.344 },
+    GALLINERA = { otur = 0.46, kol = 0.265, bilek = 0.218, bag = { 0.272, -0.182, 0.270, 0.311 } },
+    GOTIK = { otur = 0.515, kol = 0.236, bilek = 0.285, bag = { 0.225, -0.173, 0.225, 0.250 } },
+    YESIL = { otur = 0.468, kol = 0.292, bilek = 0.24, bag = { 0.245, -0.200, 0.290, 0.303 } },
+    TEKER = { otur = 0.527, kol = 0.262, bilek = 0.344, bag = { 0.255, -0.185, 0.240, 0.268 } },
 }
 SANDALYE = { yatak1 = "YESIL", yatak2 = "YESIL", salon1 = "YESIL", kitaplik1 = "GOTIK", o = "GOTIK" }   -- Digerleri GALLINERA, bodrumdakiler TEKER
 function sandalye_turu(ad) return SANDALYE[ad] or (ad:find("bodrum") and "TEKER") or "GALLINERA" end
@@ -1098,12 +1098,43 @@ function oturt(kisi, ad, s)
     koltuk(ad, s)
     nesne("kemer " .. ad, "GOGUS_KAYISI_" .. sandalye_turu(ad), 0, t.otur + 0.52, 0, 0, 1, "koltuk " .. ad)
     engel(s[1], s[2] + t.otur / 2, s[3], 0.62, t.otur, 0.56, s[4], "koltuk " .. ad)
+    local x, z = onunde(s[1], s[3], s[4], -0.26)            -- Sirtlik ve kolcaklar: olen icine girmesin
+    engel(x, s[2] + 0.46, z, 0.5, 0.92, 0.06, s[4], "sirtlik " .. ad)
+    for i = -1, 1, 2 do
+        x, z = onunde(s[1], s[3], s[4], 0, i * (t.kol + 0.03))
+        engel(x, s[2] + (t.otur + t.bilek - 0.06) / 2, z, 0.05, t.otur + t.bilek - 0.06, 0.42, s[4], "kolcak " .. ad .. i)
+    end
     npc_otur(kisi, s[1], s[2] + t.otur - 0.005, s[3], s[4] + 180, true, t.kol, t.bilek, 0.128)
+    kayisla(kisi, s, t)
+end
+
+KAYIS_BANTLARI = { "GOGUS_BANT_", "AYAK_BANT_SOL_", "AYAK_BANT_SAG_" }
+function kayisla(kisi, s, t)                 -- Gogus ve ayak kayislari govdeye takilir, uclari sandalyeye gider
+    kayisi_cikar(kisi)
+    local tip = npc_tip(kisi)
+    for i, m in ipairs(KAYIS_BANTLARI) do npc_tak(kisi, m .. tip, ({ "govde", "sol_bacak", "sag_bacak" })[i]) end
+    for _, yan in ipairs({ 1, -1 }) do       -- Kisinin solu, sandalyenin +x tarafi
+        local x, z = koltukta(s, yan * t.bag[1], t.bag[2])
+        npc_bagla(kisi, "KAYIS_PARCA", "govde", yan * 0.135, 1.27, -0.03, x, s[2] + t.otur + 0.52, z)
+        x, z = koltukta(s, yan * t.bag[3], t.bag[4])
+        npc_bagla(kisi, "KAYIS_PARCA_INCE", yan > 0 and "sol_bacak" or "sag_bacak", yan * 0.10, 0.13, -0.01, x, s[2] + 0.13, z)
+    end
+end
+
+function kayisi_cikar(kisi)
+    npc_bagla(kisi)
+    for tip = 0, 1 do for _, m in ipairs(KAYIS_BANTLARI) do npc_cikar(kisi, m .. tip) end end
+end
+
+function koltukta(s, x, z)                      -- Nesnenin kendi x ve z yonunde
+    local a = math.rad(s[4])
+    return s[1] + x * math.cos(a) + z * math.sin(a), s[3] - x * math.sin(a) + z * math.cos(a)
 end
 
 function kaldir(kisi, ad, s)                 -- Kayislar cozulur: yasayan kalkar, olu yere yigilir
     koltuk(ad, s, true)
-    if npc_yasiyor(kisi) then engel_sil("koltuk " .. ad) end
+    kayisi_cikar(kisi)
+    if npc_yasiyor(kisi) then for _, n in ipairs({ "koltuk " .. ad, "sirtlik " .. ad, "kolcak " .. ad .. -1, "kolcak " .. ad .. 1 }) do engel_sil(n) end end
     npc_otur(kisi)
 end
 
@@ -1132,11 +1163,25 @@ function sandalyede_oldur(o, i)              -- Tasma kapanir. Mutfaktaki haslan
         ses_yer("tasma_sik.wav", x, y - 0.1, z, 1, 0.8)
         bekle(0.55)
         ses_yer("Grinder_Crunch_2.wav", x, y - 0.1, z, 0.8, 1.1)
-        npc_kopar(k, "bas")
+        local s = o.s[i]
+        local ox, oz = onunde(0, 0, s[4], 1, 0.35)
+        npc_kopar(k, "bas", ox, oz)          -- One duser, arkaya degil
     end
     npc_oldur(k, 0, 0)
     ses_yer("GoreSplat.wav", x, y, z, 1, 0.9)
     kan_lekesi(x, y - 1.15, z, 0.7)
+end
+
+makine_odedi = 0
+function makine_oder(k)                      -- Kolla oldurmenin karsiligi: kutunun altindan fisek dokulur
+    bekle(0.7)
+    local x, z = onunde(k[1], k[3], k[4], 0.34)
+    ses_yer("SPAS_RackIn.wav", k[1], k[2] + 1, k[3], 0.9, 1.2)
+    bekle(0.25)
+    ses_yer("anahtar.wav", x, k[2] + 0.1, z, 0.8, 1.3)
+    esya("SHOTGUN_SHELLS", x, k[2] + 0.01, z, 30, 0.06, FISEK_ODUL)
+    makine_odedi = makine_odedi + 1
+    if not yakalaniyor then yazi("Makine odedi: " .. FISEK_ODUL .. " fisek, kolun dibinde.", 3) end
 end
 
 function hata_yap(o)                         -- Ucuncude ev alir: true doner
@@ -1664,7 +1709,8 @@ function kollari_izle(o)
                     local basi = zaman()
                     while zaman() - basi < 0.22 do nesne_koy(ad, 0.15, 0.9812, -0.0113, 0, 118 * math.min(1, (zaman() - basi) / 0.2), 0) bekle() end
                     sandalyede_oldur(o, n)
-                else nokta(ad, "Kolu cek: oldur", k[1], k[2] + 1.02, k[3], 1.6) end
+                    paralel(function() makine_oder(k) end)
+                else nokta(ad, "Kolu cek: oldur, " .. FISEK_ODUL .. " fisek al", k[1], k[2] + 1.02, k[3], 1.6) end
             else nokta_sil(ad) end
         end
         if kalan == 0 then return end
@@ -1695,7 +1741,7 @@ function panoyu_izle()       -- Bodrumdaki dort bos yuva
     nokta_sil("ana pano")
 end
 
--- Sandalyesinde olenin kayislari acilir, yere yigilir: kesilip catidaki tartiya tasinacak et. Tasmasindan fisek duser
+-- Sandalyesinde olenin kayislari acilir, yere yigilir: kesilip catidaki tartiya tasinacak et
 function olenleri_izle()
     local bakildi, ilk = {}, true
     while npc_yasiyor(adam) and not gidiyor do
@@ -1712,10 +1758,7 @@ function olenleri_izle()
                         ses_yer("tasma_acil.wav", s[1], s[2] + 0.6, s[3], 0.8, 0.8)
                         kaldir(k, o.id .. n, s)
                         if not ev_aldi[k] then
-                            local x, z = onunde(s[1], s[3], s[4], 0.9, 0.5)
-                            esya("SHOTGUN_SHELLS", x, s[2] + 0.01, z, 30, 0.06, FISEK_ODUL)
                             if not yakalaniyor and ilk then
-                                yazi("Kayislari acildi. Tasmasindan fisek dustu.", 3)
                                 bekle(3.2)
                                 yazi("Ana kapi 150 kilo et istiyor. Bicakla kesip catidaki tartiya tasimaliyim.", 5)
                             end
@@ -2064,7 +2107,6 @@ function acilis_oyunu()
         tasma_cikar(bagli)
         npc_kopar(bagli, "bas")
         npc_oldur(bagli, 2.6, 1.3)
-        nesne_sil("kemer o")
         ses("GoreSplat.wav", 1, 0.9)
         kan_lekesi(mx + 0.9, UST, mz + 0.2, 0.9)
         bekle(1.4)
@@ -2115,7 +2157,7 @@ function acilis_oyunu()
             bekle(2.9)
             yazi("- Pompali depoda. Herkes kendi odasinda bir oyunun icinde. Kazanirsan kurtulurlar.", 5)
             bekle(5.4)
-            ev_sahibi({ "Ilginc. Elini benim icin harcadin.", "Kolu cek, etini kapiya ode. Ya da kazan, makinelerimin sigortasini al.", "Dort sigorta ogutucuyu uyandirir. Kolem ancak orada olur." })
+            ev_sahibi({ "Ilginc. Elini benim icin harcadin.", "Kolu cek, makinem sana fisek versin. Etini de kapiya odersin.", "Ya da kazan, sigortasini al.", "Dort sigorta ogutucuyu uyandirir. Kolem ancak orada olur." })
         end)
     end
 end
