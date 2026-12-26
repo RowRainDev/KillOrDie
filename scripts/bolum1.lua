@@ -49,8 +49,8 @@ local ASAMALAR = {
     { olu = 5, guc = 640, sert = 0.80, gez = 1.8, kos = 5.1, gorus = 0.8, duyma = 0.8, sabir = 0.7, vahset = 1, kor = 0.8,
       balta = true, keci = true, firlat = 5, aci = 18, avlar = 50, fisek = 8 },
 }
-BAYGIN = { 80, 45, 20, 11 }      -- Kacinci bayilmasinda kac saniye yatar. Tuzaktan sonra hep sonuncusu
-BAYGIN_SON = 22                  -- Son oyunda: onu ogutucunun yaninda bayiltmaya yeter
+BAYGIN = { 80, 45, 30, 22 }      -- Kacinci bayilmasinda kac saniye yatar. Tuzaktan sonra hep sonuncusu
+BAYGIN_SON = 30                  -- Son oyunda: onu ogutucunun yaninda bayiltmaya yeter
 TUZAK_GUCU = 1.35                -- Tuzaktan sonra bayiltmak ne kadar zorlasir
 ISIK_RAHAT = 45                  -- Isik gelince kac saniye sonra yine salteri indirmeye gider
 kandirdi = false                 -- Ogutucunun onunde uyandi
@@ -2874,7 +2874,7 @@ local function dususleri_izle()
                 yazi(cati_acik and "Catidaki ogutucu! Oradan kalkamaz. (E ye basili tut: surukle)" or "Catida bir ogutucu var. Kilidini acarsam onu oraya surukleyebilirim.", 4.5)
                 bekle(5)
                 if npc_baygin(adam) and silah_var("Knife") then yazi("Bacaklarini kesersem kalksa da kosamaz.", 4) end
-            else yazi(baygin_suresi() < 15 and "Dustu! Ama birazdan kalkar. KAC!" or "Yine dustu. Bu sefer daha cabuk kalkacak.", 3) end
+            else yazi(baygin_suresi() < 25 and "Dustu! Ama birazdan kalkar. KAC!" or "Yine dustu. Bu sefer daha cabuk kalkacak.", 3) end
             ilk = false
         end)
         local uyari, esik, yeni = false, math.min(9, baygin_suresi() * 0.35), nil
@@ -2936,7 +2936,15 @@ end
 function makine_bekcisi()
     while npc_yasiyor(adam) and not son_oyun and not gidiyor do
         local x, y, z = npc_konum(adam)
-        if npc_baygin(adam) and y > CATI - 0.7 and math.sqrt((x - MAKINE[1]) ^ 2 + (z - MAKINE[3]) ^ 2) < 4.2 then
+        if kandirdi and npc_baygin(adam) and y > CATI - 0.7 and math.sqrt((x - MAKINE[1]) ^ 2 + (z - MAKINE[3]) ^ 2) < 4.2 then
+            -- Tuzaktan sonra suresi kadar yatar, ama makine onu almaz
+            makineyi_ayarla(false)
+            nokta_sil("makine")
+            ses("trafo.wav", 0.6, 0.9)
+            yazi("Ev Sahibi makinenin elektrigini kesti. Son oyundan once onu alamam.", 4)
+            while npc_yasiyor(adam) and not son_oyun and (npc_baygin(adam) or npc_durum(adam) == "kalkiyor") do bekle(0.1) end
+            makineyi_ayarla(false)
+        elseif npc_baygin(adam) and y > CATI - 0.7 and math.sqrt((x - MAKINE[1]) ^ 2 + (z - MAKINE[3]) ^ 2) < 4.2 then
             local ilk = not kandirdi
             kandirdi, kandirdi_an = true, zaman()
             makineyi_ayarla(false)
