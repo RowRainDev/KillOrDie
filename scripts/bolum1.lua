@@ -29,22 +29,29 @@ local DEVRIYE = {   -- Hepsinin ortasi bos olmali: esyanin icine konan nokta ada
 }
 local CATI_DEVRIYE = { 27, 36.65, 32.2,  31.2, 36.65, 30.8,  35.6, 36.65, 32.2 }   -- Kafes acilinca buralara da cikar
 local KOVALAMA, KACIS_PAYI = 9.5, 0.75 -- Kesme odasinda bizi gorunce: hizi, kacmak icin kalan saniye
--- Adam vurulunca olmez, bayilir. Hali evdeki olulerle degisir: her ceset Ev Sahibinin ona verdigi bir hediye.
+-- Adam vurulunca olmez, bayilir. Hali hem evdeki olulerle hem onu yere sermemizle degisir:
+--   1. ip. Ilk bayilmasi uzun surer, ogutucuye suruklenebilir sanirsin. Tam makinenin onunde uyanir: her zaman.
+--   2. balta. olu kadar kisi olunce ya da o tuzaktan sonra. Artik cok kisa bayilir, bayiltmak da cok daha zor.
+--   3. keci. olu kadar kisi olunce ya da tuzaktan sonra bir kere daha bayiltilinca. Kilere yuruyup salteri indirir.
 -- Gercekten oldugu tek yer catidaki ogutucu, onun elektrigi de Ev Sahibinde: herkes olmeden ya da kurtulmadan calismaz.
--- olu: kac kisi olunce bu hale gelir. guc: bayiltmak icin gereken hasar (tam isabet 168, 7 metreden 30 kadar). sert: mermiden ne kadar cabuk toparlanir (0 - 0.9)
--- baygin: kac saniye yatar. gez, kos: hizi (sen yururken 4.25, kosarken 6.5). firlat: kac saniyede bir esya atar, acisi
+-- guc: bayiltmak icin gereken hasar (tam isabet 168, 7 metreden 30 kadar). sert: mermiden ne kadar cabuk toparlanir (0 - 0.9)
+-- gez, kos: hizi (sen yururken 4.25, kosarken 6.5). firlat: kac saniyede bir esya atar, acisi
 -- avlar: kac saniyede bir evdekilerden birinin pesine duser. fisek: o hale gelince eve eklenen fisek
 local ASAMALAR = {
-    { olu = 0, guc = 420, sert = 0.50, baygin = 80, gez = 1.2, kos = 3.9, gorus = 0.6, duyma = 0.6, sabir = 0.5, vahset = 0, kor = 0 },
-    { olu = 2, guc = 540, sert = 0.60, baygin = 65, gez = 1.5, kos = 4.5, gorus = 0.65, duyma = 0.7, sabir = 0.6, vahset = 0.45, kor = 0.15,
-      balta = true, firlat = 8, aci = 14, avlar = 75, fisek = 4 },
-    { olu = 5, guc = 680, sert = 0.70, baygin = 55, gez = 1.8, kos = 5.1, gorus = 0.8, duyma = 0.8, sabir = 0.7, vahset = 1, kor = 0.8,
-      balta = true, boga = true, karanlik = true, firlat = 5, aci = 18, avlar = 50, fisek = 6 },
+    { olu = 0, guc = 420, sert = 0.50, gez = 1.2, kos = 3.9, gorus = 0.6, duyma = 0.6, sabir = 0.5, vahset = 0, kor = 0 },
+    { olu = 2, guc = 560, sert = 0.70, gez = 1.5, kos = 4.5, gorus = 0.65, duyma = 0.7, sabir = 0.6, vahset = 0.45, kor = 0.15,
+      balta = true, firlat = 8, aci = 14, avlar = 75, fisek = 6 },
+    { olu = 5, guc = 640, sert = 0.80, gez = 1.8, kos = 5.1, gorus = 0.8, duyma = 0.8, sabir = 0.7, vahset = 1, kor = 0.8,
+      balta = true, keci = true, firlat = 5, aci = 18, avlar = 50, fisek = 8 },
 }
+BAYGIN = { 80, 45, 20, 11 }      -- Kacinci bayilmasinda kac saniye yatar. Tuzaktan sonra hep sonuncusu
+BAYGIN_SON = 22                  -- Son oyunda: onu ogutucunun yaninda bayiltmaya yeter
+TUZAK_GUCU = 1.35                -- Tuzaktan sonra bayiltmak ne kadar zorlasir
+ISIK_RAHAT = 45                  -- Isik gelince kac saniye sonra yine salteri indirmeye gider
+kandirdi = false                 -- Ogutucunun onunde uyandi
 FISEK_ODUL = 2             -- Oldurulenin tasmasindan dusen fisek
 local OYUN_SURE = 60             -- Kirmizi odadaki oyunun suresi
 local AV_GUCU = 30               -- Oldurdugu her kisi onu ne kadar guclendirir
-local SALTER_SURE = 50           -- Salteri kaldirinca isik kac saniye kalir
 local FISEK_SILAHTA, FISEK_MAHZEN, FISEK_DEPO = 4, 6, 4   -- Evdeki butun fisekler
 local SISE_BOY = 0.175            -- Sisenin tutma yerinin tabandan yuksekligi
 local SISE_POLIS = 2              -- Polis gelince eline gecen molotof
@@ -1719,25 +1726,27 @@ end
 
 -- Katil evde dolasir. Gorurse kovalar, duyarsa bakmaya gelir. ----------
 
-local boga_takili = false
+local maske_takili = false
+function baygin_suresi() return son_oyun and BAYGIN_SON or BAYGIN[kandirdi and #BAYGIN or math.min(fark + 1, #BAYGIN)] end
 function adami_sal()   -- Oldugu yerden, su anki haliyle
     local a = ASAMALAR[asama]
     avci(adam, a.gez, math.min(a.kos + fark * 0.15, 5.6), DEVRIYE)
     avci_duyu(adam, a.gorus, a.duyma, a.sabir)
-    avci_bayilma(adam, math.max(a.baygin - fark * 8, 40))
+    avci_bayilma(adam, baygin_suresi())
     ip_ver(adam, not a.balta)
     avci_alet(adam, a.balta and "PH_wooden_axe" or "", a.balta)
     avci_firlat(adam, a.firlat or 0, a.aci or 0)
     avci_vahset(adam, a.vahset, a.kor)
-    if a.boga and not boga_takili then
-        boga_takili = true
-        npc_tak(adam, "KATIL_BOGA", "bas")
+    if a.keci and not maske_takili then
+        maske_takili = true
+        nesne_sil("keci basi")
+        npc_tak(adam, "KATIL_KECI", "bas")
         npc_tak(adam, "KATIL_GOZ", "bas", 0, 0, 0, 0, 0, 1, 1.0, 0.12, 0.02)
     end
 end
 
 local function gucunu_topla()
-    if pompali_bulundu then avci_dayanma(adam, ASAMALAR[asama].guc + (onun_avi + fark) * AV_GUCU, ASAMALAR[asama].sert) end
+    if pompali_bulundu then avci_dayanma(adam, ASAMALAR[asama].guc * (kandirdi and TUZAK_GUCU or 1) + (onun_avi + fark) * AV_GUCU, ASAMALAR[asama].sert) end
 end
 
 local function salin()   -- Yeniden dolasmaya baslar, en uzak koseden
@@ -2089,28 +2098,76 @@ local function karanlik()
     isik_var = false
 end
 
-local function salter()       -- Kilerdeki pano isigi bir sure geri getirir
+-- Isigi kendi sondurmez: kilere yurur, salteri indirir. Biz de kaldirabiliriz, bir sure sonra yine gelir.
+function salteri_bekle()
     local x, y, z = table.unpack(PANO)
+    local sira, anlatti = zaman() + 4, 0
     while npc_yasiyor(adam) and not gidiyor do
-        nokta("salter", "Salteri kaldir", x, y, z - 0.12, 2.2)
-        while npc_yasiyor(adam) and not kullanildi("salter") do bekle(0.05) end
-        nokta_sil("salter")
-        if not npc_yasiyor(adam) then break end
-        ses("Wire_Connect.wav", 1.0, 0.6)
-        sebeke(true)
-        isik_var = true
-        yazi("Isik geldi. Uzun surmez, yine kesecek.", 3.5)
-        local son = zaman() + SALTER_SURE + kurtulan * 15   -- Kurtardiklarin sigortayi bekler
-        while zaman() < son and npc_yasiyor(adam) do bekle(0.2) end
-        if not npc_yasiyor(adam) then break end
-        karanlik()
+        if isik_var then
+            if avci_isi(adam) == "bitti" then
+                avci_is(adam)
+                ses_yer("agir_kilit.wav", x, y, z, 1.0, 0.8)
+                karanlik()
+                anlatti = anlatti + 1
+                if not yakalaniyor and anlatti <= 2 then yazi("Salteri indirdi. F: fener. Kilere inip isigi geri acabilirim.", 4.5) end
+                nokta("salter", "Salteri kaldir", x, y, z - 0.12, 2.2)
+            elseif not avci_isi(adam) and zaman() > sira and not yakalaniyor and not npc_baygin(adam) and avci_durum(adam) == "devriye" then
+                avci_avla(adam)          -- Once isik, sonra av
+                avci_is(adam, x, ZEMIN, z - 0.62, x, y, z - 0.08, 1.3)
+                if anlatti == 0 then yazi("Kilere gidiyor... Salter orada. Isiklari sondurecek!", 4) end
+            end
+        elseif kullanildi("salter") then
+            nokta_sil("salter")
+            ses("Wire_Connect.wav", 1.0, 0.6)
+            sebeke(true)
+            isik_var = true
+            sira = zaman() + ISIK_RAHAT + kurtulan * 15      -- Kurtardiklarin salteri bekler
+            yazi("Isik geldi. Ama yine gelip indirecek.", 3.5)
+        end
+        bekle(0.05)
     end
+    nokta_sil("salter")
     if not isik_var then sebeke(true) isik_var = true end
 end
 
 local function fisek_ekle(sayi)   -- Alinmis kutunun yerine yenisi
     esya("SHOTGUN_SHELLS", 38.35, 35.025, 39.35, 50, 0.06, math.ceil(sayi / 2))
     esya("SHOTGUN_SHELLS", 36.55, 30.4, 30.7, 70, 0.06, math.floor(sayi / 2))
+end
+
+-- Yerde yatarken bir an her yer kararir, isik geldiginde basi artik insan basi degildir
+function kecilestir()
+    local x, y, z = oyuncu()
+    local ax, ay, az = npc_konum(adam)
+    local yakin = math.abs(ay - y) < 2 and (ax - x) ^ 2 + (az - z) ^ 2 < 64
+    ses("trafo.wav", 0.8, 0.7)
+    if yakin then karart(1, 0.06) bekle(0.3) end
+    if not maske_takili then
+        maske_takili = true
+        nesne_sil("keci basi")
+        npc_tak(adam, "KATIL_KECI", "bas")
+        npc_tak(adam, "KATIL_GOZ", "bas", 0, 0, 0, 0, 0, 1, 1.0, 0.12, 0.02)
+    end
+    ses("korku.wav", 0.7, 0.8)
+    if yakin then bekle(0.25) karart(0, 0.35) end
+end
+
+-- Yeni hali: baltasi ya da basi. dustu: olulerden degil, onu yere serdigim icin
+function asama_ver(yeni, dustu)
+    asama = yeni
+    local a = ASAMALAR[asama]
+    adami_sal()
+    gucunu_topla()
+    ses("korku.wav", 0.55, 0.85)
+    fisek_ekle(a.fisek or 0)
+    if a.balta then harita_sil("wooden axe 1") end
+    if a.keci then paralel(salteri_bekle) end
+    if a.keci then yazi("Bu... artik insan degil.", 3.5) else yazi("Baltasi elinde. Kapi kapatmak artik yetmez.", 4) end
+    paralel(function()
+        bekle(4.5)
+        if dustu then ev_sahibi(a.keci and { "Onu iki kere yere serdin.", "Artik bir yuze ihtiyaci yok." } or { "O kadar kolay mi sandin? O benim.", "Baltasini geri veriyorum. Bir daha o kadar uzun yatmaz." }) end
+        if not a.keci then yazi("Kiler ve depoda biraz daha fisek olmali.", 4) end
+    end)
 end
 
 local function dususleri_izle()
@@ -2127,16 +2184,21 @@ local function dususleri_izle()
             elseif ilk then
                 yazi("Dustu... Ama hala nefes aliyor.", 3)
                 bekle(3.4)
-                yazi("Ev Sahibi onu ayakta tutuyor. Oyun bitmeden olmeyecek.", 4.5)
+                yazi(cati_acik and "Catidaki ogutucu! Oradan kalkamaz. (E ye basili tut: surukle)" or "Catida bir ogutucu var. Kilidini acarsam onu oraya surukleyebilirim.", 4.5)
                 bekle(5)
                 if npc_baygin(adam) and silah_var("Knife") then yazi("Bacaklarini kesersem kalksa da kosamaz.", 4) end
-            else yazi("Yine dustu. Kalkmadan isimi bitirmeliyim.", 3) end
+            else yazi(baygin_suresi() < 15 and "Dustu! Ama birazdan kalkar. KAC!" or "Yine dustu. Bu sefer daha cabuk kalkacak.", 3) end
             ilk = false
         end)
-        local uyari = false
+        local uyari, esik, yeni = false, math.min(9, baygin_suresi() * 0.35), nil
+        local tuzaktan = kandirdi        -- Tuzaktan sonraki bir bayilma mi
         while npc_baygin(adam) do
             local kalan = npc_baygin(adam)
-            if kalan < 9 and not uyari then
+            if kalan < 0.7 and not yeni then      -- Kalkmadan once ne olacagi belli
+                yeni = (tuzaktan or fark >= 2) and 3 or (kandirdi or fark >= 1) and 2 or 1
+                if yeni == 3 and asama < 3 then kecilestir() end
+            end
+            if kalan < esik and not uyari and not kandirdi_an then
                 uyari = true
                 yazi("Eli kipirdadi... Uyaniyor!", 3)
                 ses("homurtu.wav", 0.4, 0.7)
@@ -2146,72 +2208,63 @@ local function dususleri_izle()
         while npc_yasiyor(adam) and npc_durum(adam) == "kalkiyor" do bekle() end
         if not npc_yasiyor(adam) or gidiyor then break end
         fark = fark + 1
-        adami_sal()
-        gucunu_topla()
-        ses("korku.wav", 0.55, 0.85)
+        kandirdi_an = nil
         fisek_ekle(2)
-        yazi(npc_surunuyor(adam) and "Bacaklari yok... ve hala geliyor." or "Yine kalkti. Her seferinde daha hizli.", 3.5)
+        if yeni and yeni > asama then asama_ver(yeni, true)
+        else
+            adami_sal()
+            gucunu_topla()
+            ses("korku.wav", 0.55, 0.85)
+            yazi(npc_surunuyor(adam) and "Bacaklari yok... ve hala geliyor." or "Yine kalkti. Her seferinde daha hizli.", 3.5)
+            if kandirdi and not tuzaktan then paralel(function() bekle(3.7) ev_sahibi({ "O kadar kolay mi sandin? O benim.", "Bir daha o kadar uzun yatmaz." }) end) end
+        end
     end
 end
 
 -- Her ceset Ev Sahibinin kolesine bir hediye. Hediyeyi gorunmedigi bir anda alir
 HEDIYE = {
     [2] = { "Iki olu. Kolem calistigini gordu.", "Ona baltasini geri veriyorum. Kapilar artik onu tutmaz." },
-    [3] = { "Bes olu. Ev doymaya basladi.", "Ona yuzunu geri veriyorum. Isiklari da ona birakiyorum." },
+    [3] = { "Bes olu. Ev doymaya basladi.", "Ona gercek yuzunu veriyorum. Isigi da hic sevmez." },
 }
-function asamalari_izle()
+function asamalari_izle()          -- Olulerle gelen haller. Ayaktayken ve gozumuzun onunde degil
     while npc_yasiyor(adam) and not gidiyor and ASAMALAR[asama + 1] do
-        if olu_sayisi() >= ASAMALAR[asama + 1].olu and not yakalaniyor then
+        local yeni = son_oyun and #ASAMALAR or asama + 1
+        if (son_oyun or olu_sayisi() >= ASAMALAR[yeni].olu) and not yakalaniyor and not npc_baygin(adam) then
             bekle(2.5)
-            ev_sahibi(HEDIYE[asama + 1])
+            if not son_oyun then ev_sahibi(HEDIYE[yeni]) end
             local bekleme = zaman() + 25
-            while npc_yasiyor(adam) and not gidiyor do
+            while npc_yasiyor(adam) and not gidiyor and asama < yeni do
                 local durum, _, uzaklik = avci_durum(adam)
                 if not npc_baygin(adam) and npc_durum(adam) ~= "kalkiyor" and not yakalaniyor and (durum == "devriye" or durum == "ariyor") and (zaman() > bekleme or not uzaklik or uzaklik > 7) then break end
                 bekle(0.2)
             end
             if not npc_yasiyor(adam) or gidiyor then return end
-            asama = asama + 1
-            local a = ASAMALAR[asama]
-            adami_sal()
-            gucunu_topla()
-            ses("korku.wav", 0.55, 0.85)
-            fisek_ekle(a.fisek or 0)
-            if a.karanlik then
-                harita_sil("bull head 1")
-                karanlik()
-                paralel(salter)
-            elseif a.balta then harita_sil("wooden axe 1") end
-            yazi(a.karanlik and "Isiklari kesti. Bu... artik insan degil." or "Baltasi elinde. Kapi kapatmak artik yetmez.", 4)
-            bekle(4.5)
-            yazi(a.karanlik and "F: fener. Kilerdeki salter isigi bir sure geri getirir." or "Kiler ve depoda biraz daha fisek olmali.", 4.5)
+            if asama < yeni then asama_ver(yeni) end
         end
         bekle(0.3)
     end
 end
 
--- Ogutucu oyun bitmeden onu almaz
+-- Oyun bitmeden ogutucuye giremez: makinenin onunde uyanir. Ilki tuzak, ondan sonra bambaska biridir.
 function makine_bekcisi()
-    local kesik, soyledi = false, false
     while npc_yasiyor(adam) and not son_oyun and not gidiyor do
         local x, y, z = npc_konum(adam)
-        local yakin = npc_baygin(adam) and y > CATI - 0.7 and math.sqrt((x - MAKINE[1]) ^ 2 + (z - MAKINE[3]) ^ 2) < 3.4
-        if yakin and not kesik then
-            kesik = true
+        if npc_baygin(adam) and y > CATI - 0.7 and math.sqrt((x - MAKINE[1]) ^ 2 + (z - MAKINE[3]) ^ 2) < 4.2 then
+            local ilk = not kandirdi
+            kandirdi, kandirdi_an = true, zaman()
             makineyi_ayarla(false)
             nokta_sil("makine")
+            ses("vurgu.wav", 1.0, 0.8)
             ses("trafo.wav", 0.6, 0.9)
-            if not soyledi then
-                soyledi = true
-                paralel(function() ev_sahibi({ "Hayir. O benim.", "Oyun bitmeden makine onu almaz. Once herkes: ya olecek ya kurtulacak." }) end)
-            end
-        elseif kesik and not yakin then
-            kesik = false
+            avci_uyandir(adam, 0.8)
+            salla(0.25, 0.5)
+            yazi(ilk and "Bilegimi tuttu! UYANDI!" or "Yine ayni yerde uyandi!", 2.5)
+            while npc_yasiyor(adam) and (npc_baygin(adam) or npc_durum(adam) == "kalkiyor") do bekle(0.1) end
+            bekle(4)
             makineyi_ayarla(false)
         end
         bekle(0.1)
     end
-    if kesik then makineyi_ayarla(false) end
 end
 
 function oyunun_sonunu_bekle()
@@ -2223,6 +2276,9 @@ function oyunun_sonunu_bekle()
     ev_sahibi(benim_avim() > kurtulan and { "Kimse kalmadi. Citayi gercekten yukselttin.", "Son oyun: kolem ve sen. Makineye elektrik verdim.", "Biriniz iceri girecek." }
         or { "Kimse kalmadi. Cogunu biraktin.", "O da bir zamanlar biraktigini sanmisti.", "Son oyun: kolem ve sen. Makineye elektrik verdim. Biriniz iceri girecek." })
     son_oyun = true
+    avci_bayilma(adam, BAYGIN_SON)
+    fisek_ekle(8)
+    paralel(function() bekle(5) if npc_yasiyor(adam) then yazi("Onu catiya cekmeliyim: ogutucunun yaninda bayiltirsam yetisirim.", 5) end end)
     ses("vurgu.wav", 0.6, 0.7)
     while npc_yasiyor(adam) and not gidiyor do      -- Artik saklanmak yok: yerini bilir
         local x, y, z = oyuncu()
@@ -2253,7 +2309,7 @@ local function avini_calar()
             end
             hedef = nil
         end
-        if a.avlar and zaman() > sira and not yakalaniyor and avci_durum(adam) == "devriye" and not avci_av(adam) then
+        if a.avlar and zaman() > sira and not yakalaniyor and avci_durum(adam) == "devriye" and not avci_av(adam) and not avci_isi(adam) then
             local aday = {}
             local _, ay = npc_konum(adam)
             for _, k in ipairs(kurbanlar) do
@@ -2329,8 +2385,9 @@ local function av()
         local baygin = npc_baygin(adam)
         local ben = benim_avim()
         local metin
-        if baygin and son_oyun then metin = (cati_acik and "O baygin: catidaki ogutucuye surukle" or "O baygin: once cati kilidini ac") .. (baygin < 20 and "  -  uyanmak uzere!" or "")
-        elseif sayi == 0 then metin = "Son oyun: onu bayilt, ogutucuye at"
+        if baygin and son_oyun then metin = (cati_acik and "O baygin: catidaki ogutucuye surukle" or "O baygin: once cati kilidini ac") .. (baygin < 9 and "  -  uyanmak uzere!" or "")
+        elseif sayi == 0 then metin = "Son oyun: onu catiya cek, bayilt, ogutucuye at"
+        elseif baygin and not kandirdi and cati_acik then metin = "O baygin: catidaki ogutucuye surukle"
         else metin = "Evde " .. sayi .. " kisi kaldi: oldur ya da tasmasini ac" end
         if ben + onun_avi + kurtulan > 0 then metin = metin .. "  -  sen " .. ben .. (onun_avi > 0 and ", o " .. onun_avi or "") .. (kurtulan > 0 and ", kurtulan " .. kurtulan or "") end
         if not (baygin and son_oyun) then
@@ -2746,6 +2803,8 @@ for _, model in ipairs({ "SwatMavi", "SwatPompali" }) do npc_sil(polis(0, 27, 31
 paralel(function() if SILAH ~= "Glock" then local s = esya(SILAH, 27, 31.05, 44) bekle(1) esya_sil(s) end end) -- Yere dusen ilk silah da oyunu takmasin
 npc_temizle()
 kapilari_hazirla()
+harita_sil("bull head 1")
+nesne("keci basi", "KATIL_KECI", 39.1, 33.05 - 1.50, 29.3444 + 0.05, 0)
 for _, ad in ipairs({ "painted wooden chair 5", "painted wooden chair 6", "potted plant 7" }) do harita_sil(ad) end   -- Ogutucuye surukleme yolu acik kalsin
 paralel(korkuyu_izle)
 isik_ekle("Yuz isigi", 18, 31.05, 32, 1, 0.62, 0.4, 3, 1.4)
