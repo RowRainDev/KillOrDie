@@ -29,6 +29,10 @@ local DEVRIYE = {   -- Hepsinin ortasi bos olmali: esyanin icine konan nokta ada
     33.6, 31.4, 32.2,  38.4, 31.4, 32.6,  38.4, 31.4, 30.4,  28.8, 31.4, 34.2,  28.8, 31.4, 37.6,  32.2, 31.4, 38.6,  36.2, 31.4, 38.4,
 }
 local CATI_DEVRIYE = { 27, 36.65, 32.2,  31.2, 36.65, 30.8,  35.6, 36.65, 32.2 }   -- Kafes acilinca buralara da cikar
+DELIKLER = {   -- Duvardaki delikler: ortasi, icine bakilan yon. Sigmaz ama diz cokup bakar.
+    28.45, 34.025, 29.7, 90,  26.45, 34.025, 33.39, 90,  22.65, 34.025, 36.87, 90,  26.45, 31.4, 37.5, 90,
+    28.45, 34.025, 29.7, 270,  26.45, 34.025, 33.39, 270,  22.65, 34.025, 36.87, 270,
+}
 local KOVALAMA, KACIS_PAYI = 9.5, 0.75 -- Kesme odasinda bizi gorunce: hizi, kacmak icin kalan saniye
 -- Adam vurulunca olmez, bayilir. Hali hem evdeki olulerle hem onu yere sermemizle degisir:
 --   1. ip. Ilk bayilmasi uzun surer, ogutucuye suruklenebilir sanirsin. Tam makinenin onunde uyanir: her zaman.
@@ -2372,6 +2376,7 @@ function adami_sal()   -- Oldugu yerden, su anki haliyle
     local a = ASAMALAR[asama]
     avci(adam, a.gez, math.min(a.kos + fark * 0.15, 5.6), DEVRIYE)
     avci_duyu(adam, a.gorus, a.duyma, a.sabir)
+    avci_delikler(adam, DELIKLER)
     avci_bayilma(adam, baygin_suresi())
     ip_ver(adam, not a.balta)
     avci_alet(adam, a.balta and "PH_wooden_axe" or "", a.balta)
