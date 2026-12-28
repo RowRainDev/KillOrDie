@@ -3,5 +3,6 @@
     "masterVolume": 1.0,
     "mouseSensitivity": 1.0,
     "musicVolume": 1.0,
-    "timeOfDay": "night"
+    "timeOfDay": "night",
+    "developer": true
 }
