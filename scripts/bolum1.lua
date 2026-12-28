@@ -1645,6 +1645,7 @@ function makineleri_kur()
     cihaz(cati, "OYUN_KUTU", { 0.72, 0.8, 0.48 })
     for i, r in ipairs(TUS_RENK) do ek("tus " .. i, "OYUN_AMPUL", "cati", -0.375 + i * 0.15, 0.78, 0.15) nesne_parla("tus " .. i, r[1] * 0.07, r[2] * 0.07, r[3] * 0.07) end
 
+    odalari_hazirla()
     local p = SIGORTA_PANOSU
     nesne("sigorta panosu", "OYUN_SIGORTA_KUTUSU", p[1], p[2], p[3], p[4])
     for i, t in ipairs({ { "A", 26.2, 26.2, 60 }, { "A", 30.1, 26.1, 300 } }) do
@@ -1657,6 +1658,53 @@ function makineleri_kur()
 end
 
 OYNA = { yatak = oyna_yatak, cati = oyna_cati, kitaplik = oyna_kitaplik, salon = oyna_salon, mutfak = oyna_mutfak, calisma = oyna_calisma, bodrum = oyna_bodrum }
+
+-- Makine basindaki bes oyun R++ ile: rpp/odalar.rpp. O kullanilamazsa yukaridaki Lua halleri oynanir
+MAKINE = { mutfak = { 0.72, 1.26, -6 }, calisma = { 0.74, 1.08, -15 }, kitaplik = { 0.66, 1.02, -17 }, yatak = { 0.90, 1.24, -21 }, cati = { 0.66, 1.42, -36 } }
+
+function odalari_hazirla()                   -- Bulmacalarin baslangici
+    if not rpp_var("odalar") then return end
+    local o = {}
+    for _, x in ipairs(OYUNLAR) do o[x.id] = x end
+    rpp_yaz("odalar", "kural", o.kitaplik.kural)
+    for i = 1, 3 do
+        rpp_yaz("odalar", "kadran" .. i, o.kitaplik.kadran[i])
+        rpp_yaz("odalar", "cevap" .. i, o.kitaplik.cevap[i])
+    end
+    rpp_yaz("odalar", "aci", 0)
+    for i, w in ipairs(o.yatak.agirlik) do
+        rpp_yaz("odalar", "agirlik" .. i, w)
+        rpp_yaz("odalar", "yer" .. i, 0)
+    end
+end
+
+function makinede_oyna(o)
+    local m = MAKINE[o.id]
+    if not m or not rpp_var("odalar") then return OYNA[o.id](o) end
+    cihaza_gec(o, m[1], m[2], m[3])
+    rpp_basla("odalar", o.id)
+    local son, sonuc, bozuk = zaman(), nil, false
+    while not sonuc and not bozuk do
+        bekle()
+        local hal = rpp_kare("odalar", zaman() - son)
+        son = zaman()
+        if hal == "hata" then
+            if o.id == "mutfak" then for n = 1, 4 do duman(o.cihaz[1] + 0.2, o.cihaz[2] + 1.1, o.cihaz[3], 0.5, 0.5, -0.3, 0.3, 1.6, 0.6) end end
+            if hata_yap(o) then sonuc = "kaybetti" end
+            son = zaman()
+        elseif not hal then bozuk = true
+        elseif hal ~= "suruyor" then sonuc = hal
+        elseif oyundan_cikmali() then sonuc = "birakti" end
+    end
+    rpp_bitir("odalar")
+    cihazdan_cik(o)
+    if bozuk then
+        for i = 1, 3 do nesne_koy("kadran akrep " .. i, 0, 0, 0, 0, 0, -OYUNLAR[3].kadran[i] * 30) end
+        return OYNA[o.id](o)
+    end
+    if sonuc == "birakti" and o.id == "kitaplik" then yazi(o.kural, 3.5) end
+    return sonuc
+end
 
 function oyunu_yurut(o)
     local d, ad = o.cihaz, "oyun " .. o.id
@@ -1684,7 +1732,7 @@ function oyunu_yurut(o)
         elseif kullanildi(ad) then
             nokta_sil(ad)
             o.oynuyor = true
-            sonuc = OYNA[o.id](o)
+            sonuc = makinede_oyna(o)
             o.oynuyor = false
         else nokta(ad, "Oyna: " .. o.ad, x, kat + 1.12, z, 1.8) end
         if sonuc == "kazandi" then nokta_sil(ad) if o.nefes then ses_kapat(o.nefes, 0.5) end oyunu_kazan(o) return end
