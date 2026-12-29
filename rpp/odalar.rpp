@@ -29,7 +29,6 @@ double step = 0;                            // Of this frame, never more than 0.
 Map<String, float> values = new Map();      // From and for the chapter
 String rule = "";                           // Which clock lies
 
-double clamp(double x, double low, double high) { return max(low, min(high, x)); }
 bool pressed(int key) { return motor_key_pressed(key); }
 bool held(int key) { return motor_key_down(key); }
 int number(int most) { return min(most, 1 + (int) motor_random(0, most)); }
