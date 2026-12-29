@@ -1,7 +1,11 @@
 {
-    "name": "Korku Oyunu",
+    "name": "Kill or Die",
     "startMap": "Ev",
     "script": "scripts/bolum1.lua",
+    "menu": {
+        "title": ["KILL", "OR", "DIE"],
+        "pictures": ["keci_1", "keci_2", "keci_3"]
+    },
     "startingWeapons": ["Remington870", "Knife"],
     "startingAmmo": 0,
     "gore": {
