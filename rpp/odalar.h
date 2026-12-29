@@ -3,7 +3,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+
 #ifdef __cplusplus
+namespace odalar_h {
 extern "C" {
 #endif
 
@@ -35,4 +37,24 @@ void odalar_tune_set(int i, double value);
 
 #ifdef __cplusplus
 }
+}
+using odalar_h::odalar_start;
+using odalar_h::odalar_stop;
+using odalar_h::odalar_frame;
+using odalar_h::odalar_set;
+using odalar_h::odalar_get;
+using odalar_h::odalar_text;
+using odalar_h::odalar_error;
+using odalar_h::odalar_error_file;
+using odalar_h::odalar_error_line;
+using odalar_h::odalar_on_error;
+using odalar_h::odalar_save;
+using odalar_h::odalar_load;
+using odalar_h::odalar_tune_count;
+using odalar_h::odalar_tune_name;
+using odalar_h::odalar_tune_kind;
+using odalar_h::odalar_tune_min;
+using odalar_h::odalar_tune_max;
+using odalar_h::odalar_tune_get;
+using odalar_h::odalar_tune_set;
 #endif
