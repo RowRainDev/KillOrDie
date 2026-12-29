@@ -1,8 +1,0 @@
-Machines, chairs and room games
--------------------------------
-Parts and textures of these scanned models from Poly Haven (polyhaven.com), all CC0 (public domain):
-alarm_clock_01, barrel_stove, brass_pan_01, gallinera_chair, GreenChair_01, industrial_caged_sconce,
-modular_electric_cables, modular_industrial_pipes_01, pocket_watch, power_box_01, utility_box_01,
-vintage_radio_transceiver, vintage_telephone_wall_clock, wall_clock, wheelchair_01, WoodenChair_01,
-wooden_military_crate, wooden_table_02.
-Everything else on them was modelled for this game.

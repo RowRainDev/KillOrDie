@@ -1,4 +1,0 @@
-This work is based on "1970 Buick GSX" (https://sketchfab.com/3d-models/1970-buick-gsx-121bbfc2b4ef4c72a52f4c664765e69c) by OUTPISTON (https://sketchfab.com/outpiston) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
-No commercial use. Changed: put into fewer materials, wheels and steering wheel apart.
-
-Font: Special Elite by Astigmatic (https://fonts.google.com/specimen/Special+Elite), Apache License 2.0
