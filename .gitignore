@@ -2,3 +2,5 @@ rpp/live/
 rpp/*.lib
 yedek/
 *.lnk
+backups/
+*.rescue
