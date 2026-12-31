@@ -17,9 +17,9 @@
     "text": {
         "color": [1, 1, 1],
         "fonts": {
-            "RobotoCondensed": { "font": "Daktilo", "size": 0.78 },
-            "BebasNeue": { "font": "DaktiloBaslik", "size": 0.5 },
-            "AmmoFont": { "font": "DaktiloBaslik", "size": 0.6 }
+            "RobotoCondensed": { "font": "RowRainYazi", "size": 0.86 },
+            "BebasNeue": { "font": "RowRainYazi", "size": 0.55 },
+            "AmmoFont": { "font": "RowRainYazi", "size": 0.7 }
         }
     }
 }
